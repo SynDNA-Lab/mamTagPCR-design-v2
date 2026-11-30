@@ -1,13 +1,19 @@
-"""Output parity against the legacy Shiny app (the oracle).
+"""Output comparison against the legacy Shiny app (the oracle).
 
 Fixtures in tests/fixtures/golden/ are captured by ``make capture`` from the running
-legacy app, one fresh R process per case. The CSVs are the gate: the oligo sequences
-are the product, and a wrong base costs a real order.
+legacy app, one fresh R process per case, and are never regenerated to match the new
+code: they are the record of what the published tool produced. Legacy defects are fixed,
+not reproduced, so the gate is ``tests/divergences.py``: every difference from the
+oracle must be explained by a registered divergence (BUGFIX-LOG.md), and nothing else
+may differ. The oligo sequences are the product -- a wrong base costs a real order.
 """
 
 from __future__ import annotations
 
+import csv
+import io
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -15,6 +21,7 @@ import pytest
 from app import export
 from app.design import Request, design
 from app.variants import load
+from tests.divergences import Ctx, compare, compare_in_order
 
 GOLDEN = Path(__file__).parent / "fixtures" / "golden"
 TARGETS = json.loads((GOLDEN / "targets.json").read_text()) if (GOLDEN / "targets.json").exists() else {}
@@ -24,48 +31,97 @@ VARIANT_SETS = {
     "enas": ["enAsCas12a"],
     "lbtttv_enas": ["LbCpf1_TTTV", "enAsCas12a"],
 }
+ORDER_NEUTRAL = {"D1", "D16"}  # divergences that cannot change row order
 
 
-def _cases():
+def _all_cases():
     for d in sorted(GOLDEN.glob("*/case.json")):
         meta = json.loads(d.read_text())
-        if meta.get("no_table") or meta["case"]["extended"]:
-            continue  # extended + legacy-failure cases have their own tests below
-        yield pytest.param(d.parent, meta["case"], id=d.parent.name)
+        if not meta.get("no_table"):  # the oracle produced nothing (legacy failure)
+            yield pytest.param(d.parent, meta["case"], id=d.parent.name)
 
 
 def _request(c: dict) -> Request:
     return Request(
         target=TARGETS[c["target"]], genename=c["target"].upper(),
-        selected=frozenset(VARIANT_SETS[c["variants"]]),
+        selected=frozenset(VARIANT_SETS[c["variants"]] + (["Other"] if c.get("custom_pam") else [])),
         five_ha=c["fiveha"], three_ha=c["threeha"], phospho=c["phospho"],
-        legacy_quirks=True,
+        ext=c["extended"] or 50,
+        custom_pam=c.get("custom_pam"), custom_name=c.get("custom_name") or "",
+        custom_dr=c.get("custom_dr"),
     )
 
 
-@pytest.mark.parametrize("path,case", list(_cases()))
+def _ctx(c: dict) -> Ctx:
+    return Ctx(three_ha=c["threeha"], n_ps=5 if c["phospho"] else 0, custom_dr=c.get("custom_dr"))
+
+
+def _csv_rows(text: str) -> list[list[str]]:
+    return list(csv.reader(io.StringIO(text)))[1:]
+
+
+def _xlsx_cells(source) -> dict[str, list[tuple]]:
+    from openpyxl import load_workbook
+    wb = load_workbook(source)
+    return {ws.title: [tuple(r) for r in ws.iter_rows(values_only=True)][1:] for ws in wb.worksheets}
+
+
+def _records(d, method: str, extended: bool):
+    if method == "fueller":
+        return export.standard_records(d, extended=extended)
+    return export.seamless_records(d)
+
+
+def check_csv(path: Path, case: dict, method: str) -> Counter:
+    ext = bool(case["extended"])
+    old = _csv_rows((path / f"{method}.csv").read_text())
+    new = _records(design(_request(case)), method, ext)
+    label = f"{path.name} {method}.csv"
+    claims = compare(old, new, _ctx(case), label=label)
+    if set(claims) <= ORDER_NEUTRAL:
+        compare_in_order(old, new, _ctx(case), label=label)
+    return claims
+
+
+@pytest.mark.parametrize("path,case", list(_all_cases()))
 @pytest.mark.parametrize("method", ["fueller", "seamless"])
-def test_csv_matches_legacy(path, case, method):
-    golden = (path / f"{method}.csv").read_text()
+def test_csv_differs_only_by_registered_divergences(path, case, method):
+    if method == "seamless" and case["extended"]:
+        pytest.skip("the seamless export has no extended layout")
+    check_csv(path, case, method)
+
+
+@pytest.mark.parametrize("path,case", list(_all_cases()))
+@pytest.mark.parametrize("method", ["fueller", "seamless"])
+def test_xlsx_differs_only_by_registered_divergences(path, case, method):
+    if method == "seamless" and case["extended"]:
+        pytest.skip("the seamless export has no extended layout")
     d = design(_request(case))
-    recs = export.standard_records(d) if method == "fueller" else export.seamless_records(d)
-    assert export.to_csv(recs) == golden
+    ext = bool(case["extended"])
+    sheets = export.standard_sheets(d, extended=ext) if method == "fueller" else export.seamless_sheets(d)
+    new = _xlsx_cells(io.BytesIO(export.to_xlsx(sheets)))
+    old = _xlsx_cells(path / f"{method}.xlsx")
+    assert list(new) == list(old), "sheet names/order must match the oracle"
+    for sheet in old:
+        compare(old[sheet], new[sheet], _ctx(case), label=f"{path.name} {method}.xlsx [{sheet}]")
 
 
-def _ext_cases():
-    for d in sorted(GOLDEN.glob("*/case.json")):
-        meta = json.loads(d.read_text())
-        if meta["case"]["extended"] and not meta.get("no_table"):
-            yield pytest.param(d.parent, meta["case"], id=d.parent.name)
+# Rows each divergence explains over the whole golden matrix, in the standard CSV.
+# A change here means a fix changed behaviour -- update BUGFIX-LOG.md with it.
+# D8 is absent: no golden case ticks impLbCas12a + enAsCas12a (unit-tested instead).
+EXPECTED_TOTALS = {"D1": 57, "D7": 22, "D11": 4, "D16": 2, "D17": 25}
 
 
-@pytest.mark.parametrize("path,case", list(_ext_cases()))
-def test_extended_csv_matches_legacy(path, case):
-    golden = (path / "fueller.csv").read_text()
-    req = _request(case)
-    req = Request(**{**req.__dict__, "ext": case["extended"]})
-    d = design(req)
-    assert export.to_csv(export.standard_records(d, extended=True)) == golden
+def totals() -> Counter:
+    t: Counter = Counter()
+    for p in _all_cases():
+        path, case = p.values
+        t += check_csv(path, case, "fueller")
+    return t
+
+
+def test_divergence_totals_are_pinned():
+    assert dict(totals()) == EXPECTED_TOTALS
 
 
 def test_no_fixture_is_an_html_error_page():
@@ -80,29 +136,3 @@ def test_matrix_is_complete():
     from reference.capture import build_matrix
     missing = [c.id for c in build_matrix() if not (GOLDEN / c.id / "case.json").exists()]
     assert not missing, missing
-
-
-def _xlsx_cells(source) -> dict[str, list[tuple]]:
-    """{sheet title: [row tuples]} with '' normalised to None."""
-    from openpyxl import load_workbook
-    wb = load_workbook(source)
-    return {ws.title: [tuple(None if v == "" else v for v in r) for r in ws.iter_rows(values_only=True)]
-            for ws in wb.worksheets}
-
-
-@pytest.mark.parametrize("path,case", list(_cases()))
-@pytest.mark.parametrize("method", ["fueller", "seamless"])
-def test_xlsx_matches_legacy(path, case, method):
-    import io
-    d = design(_request(case))
-    sheets = export.standard_sheets(d) if method == "fueller" else export.seamless_sheets(d)
-    assert _xlsx_cells(io.BytesIO(export.to_xlsx(sheets))) == _xlsx_cells(path / f"{method}.xlsx")
-
-
-@pytest.mark.parametrize("path,case", list(_ext_cases()))
-def test_extended_xlsx_matches_legacy(path, case):
-    import io
-    req = _request(case)
-    d = design(Request(**{**req.__dict__, "ext": case["extended"]}))
-    sheets = export.standard_sheets(d, extended=True)
-    assert _xlsx_cells(io.BytesIO(export.to_xlsx(sheets))) == _xlsx_cells(path / "fueller.xlsx")

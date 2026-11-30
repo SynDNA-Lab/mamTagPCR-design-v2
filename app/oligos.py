@@ -53,16 +53,15 @@ def three_arm_start(h: Hit, ext: int, spacer_len: int) -> int:
     Extended hits: the arm starts right after the protospacer, which deletes the
     crRNA binding site (JCB 2020, extended search space).
 
-    ``direct*`` returns the *corrected* offset (+200, i.e. immediately after the
-    protospacer), which agrees with the legacy HTML path, the legacy phosphorothioate
-    CSV path and the ``reverse*`` geometry. The legacy non-phosphorothioate CSV path
-    used +203 (SPEC-legacy.md, defect 1); ``design.py`` reproduces that on request via
-    ``legacy_quirks`` by passing an explicit ``arm_start``.
+    ``direct*`` starts the arm immediately after the protospacer (+200), as the
+    ``reverse*`` geometry does. The legacy non-phosphorothioate CSV path started it 3 nt
+    later (+203); that inconsistency is divergence D1 (BUGFIX-LOG.md) and is awaiting a
+    lab check, so this one behaviour is used for every output.
     """
     if h.window in (DC, RC):
         return 200 + 4
     if h.window == DE:
-        return h.start + h.width + 200 + spacer_len  # corrected: +200 (see defect 1)
+        return h.start + h.width + 200 + spacer_len
     return 203 + ext - h.start - h.width + 2  # reverse*
 
 
@@ -74,11 +73,9 @@ def m2(
     crrna: str,
     dr: str,
     n_ps: int = 0,
-    *,
-    arm_start: int | None = None,
 ) -> str:
     """Reverse oligo: rc(3'-homology arm) + AAAAAA + crRNA + direct repeat + 3' side."""
-    a = arm_start if arm_start is not None else three_arm_start(h, ext, len(crrna))
+    a = three_arm_start(h, ext, len(crrna))
     arm = target[a - 1 : a - 1 + three_ha]
     return (
         insert_ps(reverse_complement(arm), n_ps)

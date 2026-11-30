@@ -42,7 +42,7 @@ def stop_gap(h: Hit, spacer_len: int, ext: int) -> int:
     return (ext - h.start) - (h.width + spacer_len)
 
 
-def rank(h: Hit, crrna: str, ext: int) -> int:
+def rank(h: Hit, crrna: str, dr: str, ext: int) -> int:
     """Lower is better; > 5 means "not suggested" (starred in the table).
 
     Three rules are visible in the ranking section (app.R:1452-1466); a fourth lives in
@@ -51,12 +51,13 @@ def rank(h: Hit, crrna: str, ext: int) -> int:
     a ``reverse*`` hit whose crRNA ends within 1 nt of the STOP codon, or overlaps it,
     is penalised by 1 (the cleavage site is then too close to the insertion site).
 
-    QUIRK reproduced from the legacy code (app.R:1452): ``dr[i]`` is still the
-    placeholder string "dr" when the AAAA check runs, so only the spacer is ever
-    inspected, never the spacer/direct-repeat junction.
+    ``crrna`` and ``dr`` are in oligo orientation (``AAAAAA + crrna + dr + ...``). An
+    ``AAAA`` anywhere in ``crrna + dr`` -- including across the spacer/direct-repeat
+    junction -- is a premature Pol III terminator (D17). The leading ``AAAAAA`` is the
+    intended terminator and is not part of the checked string.
     """
     r = 0
-    if "AAAA" in crrna + "dr":
+    if "AAAA" in crrna + dr:
         r = 6  # potential PolIII terminator (assignment, not increment)
     if any(iupac_fits(h.pam, m) for m in UNCONVENTIONAL):
         r += 3

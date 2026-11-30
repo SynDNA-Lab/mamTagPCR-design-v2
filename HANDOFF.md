@@ -20,14 +20,17 @@ network except Ensembl REST. Deliberately modelled on the sibling project
 
 ## Decisions already made (do not relitigate)
 
-- **Fidelity is asymmetric.** Oligo sequences and the CSV/XLSX downloads must be
-  **byte-identical** to the legacy app. The UI is a clean responsive rebuild
+- **Fidelity is asymmetric.** Oligo sequences and the CSV/XLSX downloads must match the
+  legacy app except where a legacy defect is fixed; every such difference is registered
+  in `tests/divergences.py` and logged in `BUGFIX-LOG.md`. The UI is a clean responsive rebuild
   *guided* by the old one — same prose, figures and workflow, not the same pixels.
   Do not reproduce `splitLayout(cellWidths = c(1200, 750))` or `width = 3000px`.
-- **Legacy bugs get fixed** where the papers are unambiguous, and **every** fix is
-  written up in `CHANGELOG-divergences.md` with both sequences, the legacy line
-  numbers and the rule that decided it. Six known defects are listed at the end of
-  `SPEC-legacy.md`. Never silently change an output.
+- **Legacy bugs are fixed properly. Never reproduce a defect and never add a flag or
+  mode that does** (lab decision, 2026-11-30). Every fix is protocolled in
+  `BUGFIX-LOG.md` (evidence, blast radius, tests) for the bug-fix report written after
+  the rebuild; `CHANGELOG-divergences.md` is the index. The golden fixtures are the
+  recorded legacy output and are never regenerated. Open items (#1 `direct*` arm start,
+  #12 `MCCC`) keep one documented behaviour until the lab decides.
 - **Google Analytics: optional, OFF by default.** One setting,
   `PCRTAG_GA_MEASUREMENT_ID`, unset in the shipped config. Unset ⇒ no `gtag.js`
   tag, no third-party request, no cookie. The GA4 snippet to preserve is
@@ -70,11 +73,16 @@ as UI reference. Shard over N containers with `--shard i/N --container C --url U
 table, distance/sort formulas), `crrna.py` (spacer, 4-rule ranking), `attribution.py` +
 `data/attribution_rules.json` (36 ordered rules, last wins), `oligos.py` (M1, M2, M2*, M3,
 M4, phosphorothioates), `design.py` (`Request` -> `Design`), `export.py` (CSV + XLSX).
-`Request.legacy_quirks=True` reproduces known defects bit-for-bit; default is corrected.
+There is no legacy mode: fixed defects stay fixed.
 
-**Parity:** CSV byte-identical and XLSX cell-identical to the oracle for every captured case,
-standard and seamless, +/- phosphorothioates, +/- extended space.
-`tests/test_divergences.py` documents each deliberate difference.
+**Oracle gate:** `tests/test_parity.py` compares CSV and XLSX with the golden fixtures for
+every captured case (standard and seamless, +/- phosphorothioates, +/- extended space,
+extended-only, custom PAM + direct repeat). Every difference must be claimed by a
+registered divergence in `tests/divergences.py` (D1, D7, D8, D11, D16, D17); per-id row
+totals are pinned, so any other change fails. 24 of 51 cases are byte-identical.
+`tests/test_divergences.py` proves each fix on its own terms; `tests/test_attribution.py`
+exhaustively checks the rule table (no dead rule, Lb slots always get the Lb repeat).
+`make findings` prints the numbers for the report.
 
 **Ensembl:** `ensembl.py` - REST-only (`/lookup/id` + `/sequence/region`), typed errors,
 retry/429 handling, offline mock tests + one `-m network` test that reproduces the legacy
@@ -93,12 +101,16 @@ TOMM70 example exactly. `Translation.start/end` INCLUDE the STOP codon; window i
   inferring from the UI. Do the same for anything else that disagrees.
 - `rvei` (extended size) defaults to **50**, so extended windows are always computed.
 - With no confined hit the legacy takes a different branch (extended-only, `app.R:4240+`)
-  and shows no `#cpf` table. Not yet pinned - divergence #21.
+  and shows no `#cpf` table, but the extended box still works and the downloads appear; the
+  capture waits for `#extended` instead of `#cpf table`. Pinned (D21). Its workbook has no
+  empty `17 nt search space` sheet.
+- The legacy app crashes with `Other` ticked alone (same cause as `enAsCas12a` alone, D14);
+  the custom-PAM fixtures tick LbCas12a (TTTV) too.
 
 ## Next steps
 
-1. **Decisions needed from the lab** - see the end of `CHANGELOG-divergences.md` (#1 is
-   the important one: `direct*` arm offset, evidence in `tests/test_divergences.py`).
+1. **Awaiting the lab** (no work until they decide) - #1 `direct*` arm start (+200 in use)
+   and #12 `MCCC` enzyme/direct repeat; evidence in `BUGFIX-LOG.md`.
 2. `annotate.py` - typed segments (`pam`, `spacer`, `stop`, `cleavage`, `homology`) for the
    duplex figure; colours/legend follow the old app (`app.R:2283-3630`, `appelements.R`).
 3. `api.py` + `main.py` (FastAPI, modelled on `../cds-recoder/app/main.py`): `/api/design`,

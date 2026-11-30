@@ -1,4 +1,4 @@
-.PHONY: venv install dev test run flanks reference-up reference-down capture clean
+.PHONY: venv install dev test findings run flanks reference-up reference-down capture clean
 
 # Forward the sandbox proxy (and its CA) into the build when present.
 PROXY_ARGS := $(if $(HTTPS_PROXY),--build-arg HTTPS_PROXY=$(HTTPS_PROXY) --build-arg HTTP_PROXY=$(HTTP_PROXY)) $(if $(PROXY_CA_CERT_B64),--build-arg PROXY_CA_CERT_B64=$(PROXY_CA_CERT_B64))
@@ -18,6 +18,10 @@ dev:
 
 test:
 	$(PY) -m pytest -q
+
+# Measured divergence footprint vs the legacy oracle (the numbers in BUGFIX-LOG.md).
+findings:
+	$(PY) tools/findings.py
 
 run:
 	$(PY) -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload

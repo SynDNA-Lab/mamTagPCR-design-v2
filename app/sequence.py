@@ -66,6 +66,28 @@ def validate_pattern(pattern: str) -> str:
     return pattern
 
 
+MIN_DR_LEN = 11  # the legacy UI required nchar(direct repeat) > 10
+
+
+def validate_direct_repeat(dr: str) -> str:
+    """Clean a user-entered crRNA direct repeat; return it as RNA (``ACGU``), 5'->3'.
+
+    Legacy accepted Biostrings' whole ``RNA_ALPHABET`` (ambiguity codes, ``-``, ``+``,
+    ``.``), none of which can be synthesised; only unambiguous bases are allowed here.
+    """
+    dr = clean_sequence(dr).replace("T", "U")
+    if not dr:
+        raise SequenceError("Empty direct repeat.")
+    bad = set(dr) - set("ACGU")
+    if bad:
+        raise SequenceError(
+            "Direct repeat may contain only A, C, G, U (or T): " + ", ".join(sorted(bad))
+        )
+    if len(dr) < MIN_DR_LEN:
+        raise SequenceError(f"Direct repeat must be at least {MIN_DR_LEN} nt long.")
+    return dr
+
+
 def reverse_complement(seq: str) -> str:
     """Reverse complement, IUPAC-aware."""
     return seq.translate(_COMPLEMENT)[::-1]
@@ -115,20 +137,17 @@ def _overlapping(rx: re.Pattern[str], target: str) -> Iterator[re.Match[str]]:
 
 
 def iupac_fits(hit: str, motif: str) -> bool:
-    """Legacy ``countPattern(DNAString(hit), DNAString(motif), fixed = FALSE) > 0``.
+    """Does the found *hit* fit the *motif*? Ambiguity codes match on both sides.
 
-    Note the argument order: the *found hit* is the pattern and the *motif* is the
-    subject. With ``fixed = FALSE`` ambiguity codes match on **both** sides, so this is
-    a symmetric overlap test, and the hit must fit inside the motif at some offset.
-    A hit longer than the motif never matches (the legacy R call errors instead).
-    Used for variant attribution and the unconventional-PAM rank (SPEC-legacy.md).
+    Derived from the legacy ``countPattern(hit, motif, fixed = FALSE) > 0``, which is an
+    offset search: a 3-nt hit also "fit" inside a 4-nt motif, so a 3-nt custom PAM
+    collected the unconventional-PAM penalty by fitting inside ``MCCC`` (D10). A PAM is
+    compared whole, so lengths must be equal; every built-in hit and motif is 4 nt, so
+    their results are unchanged. Used for variant attribution and the rank.
     """
-    if not hit or len(hit) > len(motif):
+    if not hit or len(hit) != len(motif):
         return False
-    for off in range(len(motif) - len(hit) + 1):
-        if all(set(IUPAC[h]) & set(IUPAC[m]) for h, m in zip(hit, motif[off:])):
-            return True
-    return False
+    return all(set(IUPAC[h]) & set(IUPAC[m]) for h, m in zip(hit, motif))
 
 
 # --------------------------------------------------------------------------

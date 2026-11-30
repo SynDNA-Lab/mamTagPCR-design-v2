@@ -23,8 +23,8 @@ def _m2_records(rows: tuple[Row, ...], offset: int = 0) -> list[list[str]]:
     ]
 
 
-def _m1_record(d: Design, *, count_stars: bool = False) -> list[str]:
-    n = 0 if count_stars else d.request.ps
+def _m1_record(d: Design) -> list[str]:
+    n = d.request.ps  # '*' phosphorothioates are not nucleotides
     return [f"M1_{d.request.genename}", d.m1, f"{len(d.m1) - n} nt", "Forward oligo", "", "", "", ""]
 
 
@@ -34,16 +34,12 @@ def standard_records(d: Design, *, extended: bool = False) -> list[list[str]]:
     Confined rows, then -- when the user applied an extended search space -- the
     extended rows, then a blank row and M1.
 
-    Legacy quirk (``legacy_quirks``): in the extended layout the M1 length counts the
-    phosphorothioate ``*`` characters (app.R:4209 vs 4101), unlike the confined layout.
+    The M1 length excludes phosphorothioate ``*`` characters in every layout (D16).
     """
+    recs = _m2_records(d.confined)
     if extended and d.extended:
-        recs = _m2_records(d.confined) + _m2_records(d.extended, offset=len(d.confined))
-        m1 = _m1_record(d, count_stars=d.request.legacy_quirks)
-    else:
-        recs = _m2_records(d.confined)
-        m1 = _m1_record(d)
-    return recs + [[""] * 8, m1]
+        recs += _m2_records(d.extended, offset=len(d.confined))
+    return recs + [[""] * 8, _m1_record(d)]
 
 
 def seamless_records(d: Design) -> list[list[str]]:
@@ -90,14 +86,13 @@ def _blank(rec: list[str]) -> list[str | None]:
 def standard_sheets(d: Design, *, extended: bool = False) -> list[Sheet]:
     """Sheets of the standard export (legacy ``confinedlist`` / ``extendedlist``).
 
-    Legacy quirk (``legacy_quirks``): the ``Forward oligo`` sheet reports M1's length
-    *including* the phosphorothioate ``*`` characters (app.R:3818-3828), i.e. 114 nt for
-    a 109-nt oligo with 5 bonds -- unlike the CSV, which excludes them.
+    The ``Forward oligo`` sheet reports M1's length without the phosphorothioate ``*``
+    characters, like the CSV (D16).
     """
-    n = 0 if d.request.legacy_quirks else d.request.ps
-    sheets: list[Sheet] = [
-        ("17 nt search space", CSV_COLUMNS, [_blank(r) for r in _m2_records(d.confined)]),
-    ]
+    n = d.request.ps
+    sheets: list[Sheet] = []
+    if d.confined or not (extended and d.extended):  # no empty 17-nt sheet when only extended hits exist
+        sheets.append(("17 nt search space", CSV_COLUMNS, [_blank(r) for r in _m2_records(d.confined)]))
     if extended and d.extended:
         sheets.append((
             "Extended search space", CSV_COLUMNS,

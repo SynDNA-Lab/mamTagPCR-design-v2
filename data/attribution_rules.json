@@ -1,5 +1,5 @@
 {
- "_comment": "Ordered variant->name/direct-repeat attribution rules (app.R:1483-2051). Evaluate in order; every matching rule fires and LATER RULES OVERWRITE EARLIER ONES; \"append\" rules extend the current name. See SPEC-legacy.md.",
+ "_comment": "Ordered variant->name/direct-repeat attribution rules (app.R:1483-2051). Evaluate in order; every matching rule fires and LATER RULES OVERWRITE EARLIER ONES; \"append\" rules extend the current name. See SPEC-legacy.md. Rule 1498 of the legacy source is dropped: it is unreachable (D9). Deliberate departures from the legacy source (BUGFIX-LOG.md): the rules from lines 1853 and 1976 carry the slot guard their siblings at 1838 and 1961 have (D7, D8), and the \"Other\" rule uses the user-entered direct repeat (D11).",
  "direct_repeats": {
   "Lb": {
    "dna": "ATCTACACTTAGTAGAAATTA",
@@ -26,24 +26,6 @@
    "name": {
     "mode": "set",
     "value": "LbCas12a_TYCV"
-   },
-   "dr": "Lb"
-  },
-  {
-   "line": 1498,
-   "motifs": [
-    "TTCV"
-   ],
-   "selected": [
-    "impLbCas12a"
-   ],
-   "not_selected": [
-    "LbCpf1_TYCV"
-   ],
-   "slot": null,
-   "name": {
-    "mode": "set",
-    "value": "impLbCas12a"
    },
    "dr": "Lb"
   },
@@ -438,7 +420,7 @@
     "AsCpf1_TYCV",
     "AsCpf1_TTTV"
    ],
-   "slot": null,
+   "slot": "As_TTTV",
    "name": {
     "mode": "set",
     "value": "enAsCas12a"
@@ -570,7 +552,7 @@
    "not_selected": [
     "AsCpf1_TATV"
    ],
-   "slot": null,
+   "slot": "As_TATV",
    "name": {
     "mode": "set",
     "value": "enAsCas12a"
@@ -638,7 +620,7 @@
    "name": {
     "mode": "custom"
    },
-   "dr": "As"
+   "dr": "@custom"
   }
  ]
 }

@@ -94,10 +94,10 @@ R ranges are 1-based inclusive; the Python slice is given for a 0-based `t`.
 | `reverse*` | `ext - start - L + 1 + 203` | `t_R[crRNAstart-19 : crRNAstart]` (no revcomp) |
 
 **Ranking** (lower = better; table is sorted by `distance`, then `oligorank`):
-- `grepl("AAAA", crRNA + dr)` → `rank = 6` (PolIII terminator). **QUIRK:** `dr[i]` is
+- `grepl("AAAA", crRNA + dr)` → `rank = 6` (PolIII terminator). **Legacy defect (D17):** `dr[i]` is
   still the placeholder string `"dr"` here (line 1447) — it is assigned later in the
-  attribution loop — so only the **spacer** is ever checked for `AAAA`, never the
-  direct repeat. Reproduce for byte parity; record in CHANGELOG-divergences.md.
+  attribution loop — so only the **spacer** was ever checked for `AAAA`, never the
+  direct repeat. Fixed in the rewrite (BUGFIX-LOG.md).
 - PAM matches `MCCC` or `RATR` (unconventional) → `rank += 3`.
 - `strand == "reverse"` → `rank += 1` (cleavage site always before the STOP).
 - Rows with rank > 5 get a `*` appended in the result table.

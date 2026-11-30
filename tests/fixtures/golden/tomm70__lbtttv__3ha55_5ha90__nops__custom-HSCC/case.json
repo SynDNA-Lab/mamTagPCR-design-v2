@@ -1,0 +1,14 @@
+{
+  "case": {
+    "target": "tomm70",
+    "variants": "lbtttv",
+    "threeha": 55,
+    "fiveha": 90,
+    "phospho": false,
+    "extended": null,
+    "custom_pam": "HSCC",
+    "custom_dr": "UAAUUUCUACGGUUGUAGAU",
+    "custom_name": "myCas"
+  },
+  "id": "tomm70__lbtttv__3ha55_5ha90__nops__custom-HSCC"
+}

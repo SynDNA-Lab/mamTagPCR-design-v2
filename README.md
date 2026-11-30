@@ -16,6 +16,10 @@ bundled stop-codon flank tables when Ensembl is unreachable.
 Early. See `HANDOFF.md` for what exists and what comes next, and `SPEC-legacy.md`
 for the reverse-engineered semantics of the application being replaced.
 
+Legacy defects are fixed, not reproduced. `BUGFIX-LOG.md` records each one (root cause,
+who is affected, measured blast radius, fix, test); `make findings` regenerates its numbers
+from the golden fixtures captured from the legacy app.
+
 ## Quick start
 
 ```sh

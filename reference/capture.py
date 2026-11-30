@@ -86,6 +86,9 @@ class Case:
     fiveha: int = 90
     phospho: bool = False
     extended: int | None = None  # None = off, else inp_ext
+    custom_pam: str | None = None  # ticks "Other" and fills the three custom fields
+    custom_dr: str | None = None
+    custom_name: str = "myCas"
 
     @property
     def id(self) -> str:
@@ -93,6 +96,8 @@ class Case:
         s += "__ps" if self.phospho else "__nops"
         if self.extended:
             s += f"__ext{self.extended}"
+        if self.custom_pam:
+            s += f"__custom-{self.custom_pam}"
         return s
 
 
@@ -112,6 +117,17 @@ def build_matrix() -> list[Case]:
     # extended + phosphorothioates: pins the direct* arm offset (+200 with PS, +203 without)
     for tgt in ("tomm70", "extonly"):
         cases.append(Case(tgt, extended=50, phospho=True))
+    # no PAM in the 17-nt space at all: the legacy app builds the extended table through a
+    # separate branch (app.R:4240-4332; divergence D21). Reachable once "extended" is applied.
+    cases.append(Case("rand2", variants="lbtttv", extended=50))
+    # user-defined variant. The legacy app validates the direct repeat but never uses it
+    # (always the AsCas12a one, D11): a DR different from AsCas12a's makes that visible.
+    # The 3-nt PAM exercises D10 (a 3-nt hit "fits" inside the 4-nt RATR motif).
+    # Ticked together with LbCas12a (TTTV): "Other" alone crashes the legacy app (the
+    # `tycv` slot stays unassigned, D14).
+    other_dr = "UAAUUUCUACGGUUGUAGAU"
+    cases.append(Case("tomm70", variants="lbtttv", custom_pam="HSCC", custom_dr=other_dr))
+    cases.append(Case("tomm70", variants="lbtttv", custom_pam="ATA", custom_dr=other_dr))
     return cases
 
 
@@ -149,6 +165,13 @@ def run_case(page, case: Case, out: Path, screenshot: bool) -> dict:
         if box.is_checked() != (v in want):
             box.click(force=True)
 
+    if case.custom_pam:
+        page.locator("input[name=inp_cpf][value=Other]").click(force=True)
+        page.fill("#inp_pam", case.custom_pam)
+        page.fill("#inp_dr", case.custom_dr)
+        page.fill("#inp_name", case.custom_name)
+        page.press("#inp_name", "Tab")
+
     _set_number(page, "#fiveha", case.fiveha)
     _set_number(page, "#threeha", case.threeha)
     ps = page.locator("#phospho")
@@ -159,7 +182,11 @@ def run_case(page, case: Case, out: Path, screenshot: bool) -> dict:
     page.click("#compute")
     meta: dict = {"case": asdict(case), "id": case.id}
     try:
-        page.wait_for_selector("#cpf table", timeout=45000)
+        # With no PAM in the confined space there is no #cpf table, but the extended
+        # search space can still be applied (app.R:4240-4332).
+        page.wait_for_selector("#extended" if case.extended else "#cpf table",
+                               state="visible" if case.extended else "attached", timeout=45000)
+        page.wait_for_timeout(1500)
     except PWTimeout:
         meta["no_table"] = True
         meta["nextstep"] = page.inner_text("#nextstep")[:500]
@@ -169,6 +196,7 @@ def run_case(page, case: Case, out: Path, screenshot: bool) -> dict:
         page.locator("#extended").check(force=True)
         _set_number(page, "#inp_ext", case.extended)
         page.click("#inp_apply")
+        page.wait_for_selector("#cpf table, #cpfe table", timeout=30000)
         page.wait_for_timeout(3000)
 
     out.mkdir(parents=True, exist_ok=True)
