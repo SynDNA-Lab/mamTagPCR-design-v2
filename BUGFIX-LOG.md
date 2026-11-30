@@ -114,6 +114,24 @@ documented behaviour and no switch; *kept* = legacy behaviour is right and now e
   previous compute, possibly from another session. Also affects "Other" ticked on its own. An unselected
   slot now simply yields no hits. Oracle fixture: `tomm70__enas__…` (no table).
 
+### D22 — a long 3'-homology arm makes the whole result fail silently (`app.R`, arm slicing)
+- **Fixed.** Found while writing the API's input limits, then confirmed on the oracle
+  (`tomm70__all__3ha200_5ha90__nops`, no table).
+- **Root cause:** the 3'-arm of an extended-space oligo starts after the protospacer, so with the
+  UI's maximum arm length (200) it can run past the 403-nt window. The legacy `DNAString(...)[a:b]`
+  then throws `subscript contains out-of-bounds indices`, which aborts the *whole* result; the page
+  shows nothing and no message. The extended windows are always computed (default 50 nt), so it
+  happens even if the user never opens the extended search space.
+- **Trigger:** 3'-arm ≥ ~100–150 nt, depending on where the extended sites fall; confined sites
+  always fit. Never at the defaults (55 nt). Measured on the synthetic targets: 563 of 2,145 rows
+  would not fit across ext ∈ {17, 50, 100} × arm ∈ {30…200}.
+- **Fix:** sites that cannot carry the requested arm are not turned into a shorter oligo; they are
+  returned in `Design.skipped` with the room that is available, and every other site is shown. The
+  Length column is therefore always the real length.
+- **Tests:** `test_d22_*`. **Report sentence:** *Requesting a long 3'-homology arm made the tool
+  return nothing without a message; sites where the arm does not fit are now reported and the rest
+  are shown.*
+
 ---
 
 ## Open — awaiting the lab

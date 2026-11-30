@@ -114,6 +114,10 @@ def build_matrix() -> list[Case]:
     for tgt in ("tomm70", "dirconf", "extonly", "revconf"):
         cases.append(Case(tgt, extended=50))
     cases.append(Case("extonly", variants="enas", extended=100))
+    # A long 3'-arm runs past the 403-nt window for some extended-space hits; the legacy app
+    # then fails with "subscript contains out-of-bounds indices" and shows nothing (D22).
+    # Kept as a deliberate legacy-failure fixture (no table).
+    cases.append(Case("tomm70", threeha=200))
     # extended + phosphorothioates: pins the direct* arm offset (+200 with PS, +203 without)
     for tgt in ("tomm70", "extonly"):
         cases.append(Case(tgt, extended=50, phospho=True))

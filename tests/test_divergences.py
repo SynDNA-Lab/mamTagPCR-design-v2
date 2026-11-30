@@ -236,3 +236,33 @@ def test_d10_three_nt_custom_pam_gets_no_unconventional_penalty():
     assert rank(_hit(pam="TAT"), clean, AS_DR_DNA, 50) == 0
     assert rank(_hit(pam="ACCC"), clean, AS_DR_DNA, 50) == 3  # MCCC: unchanged
     assert rank(_hit(pam="GATA"), clean, AS_DR_DNA, 50) == 3  # RATR: unchanged
+
+
+# --- D22: 3'-arm running past the 403-nt window ----------------------------------------------
+
+
+def test_d22_long_arm_no_longer_fails_the_whole_result():
+    """Legacy: 'subscript contains out-of-bounds indices', no table, no message."""
+    meta = json.loads((GOLDEN / "tomm70__all__3ha200_5ha90__nops" / "case.json").read_text())
+    assert meta.get("no_table") is True  # the oracle produced nothing
+    d = _design(three_ha=200)
+    assert d.confined, "confined sites always fit (arm 204..403)"
+    assert d.skipped, "the extended-space sites that do not fit are reported"
+    for r in _rows(d):
+        assert len(r.sequence.replace("*", "")) == r.length  # the stated length is the real one
+    for s in d.skipped:
+        assert 0 <= s.available < 200
+
+
+def test_d22_every_site_is_either_a_row_or_reported_as_skipped():
+    from app.pam import search
+    for target in TARGETS:
+        for ha in (55, 150, 200):
+            d = _design(target, three_ha=ha, ext=100)
+            hits = search(d.request.target, d.request.selected, ext=100)
+            assert len(hits) == len(_rows(d)) + len(d.skipped)
+
+
+def test_d22_default_arm_never_skips_anything():
+    for target in TARGETS:
+        assert not _design(target).skipped

@@ -64,11 +64,22 @@ class Row:
 
 
 @dataclass(frozen=True)
+class Skipped:
+    """A PAM site that cannot carry the requested 3'-homology arm (D22)."""
+
+    hit: Hit
+    available: int  # nt of target left for the arm, fewer than requested
+
+
+@dataclass(frozen=True)
 class Design:
     request: Request
     m1: str
     confined: tuple[Row, ...]  # sorted, rank-ordered
     extended: tuple[Row, ...]
+    #: Extended-space sites whose 3'-arm would run past the 403-nt window. The legacy app
+    #: failed with an out-of-bounds error and showed nothing at all.
+    skipped: tuple[Skipped, ...] = ()
 
 
 def _build_row(req: Request, h: Hit) -> Row:
@@ -93,7 +104,14 @@ def design(req: Request) -> Design:
         raise SequenceError('The "Other" variant needs a PAM and a direct repeat.')
     req = Request(**{**req.__dict__, "target": target, "custom_dr": custom_dr})
     hits = search(target, req.selected, ext=req.ext, custom_pam=req.custom_pam)
-    rows = [_build_row(req, h) for h in hits]
+    rows, skipped = [], []
+    for h in hits:
+        arm_start = oligos.three_arm_start(h, req.ext, len(spacer(target, h, req.ext)))
+        available = len(target) - (arm_start - 1)
+        if available < req.three_ha:
+            skipped.append(Skipped(h, available))
+        else:
+            rows.append(_build_row(req, h))
     conf = _order([r for r in rows if r.confined])
     ext = _order([r for r in rows if not r.confined])
-    return Design(req, oligos.m1(target, req.five_ha, req.ps), tuple(conf), tuple(ext))
+    return Design(req, oligos.m1(target, req.five_ha, req.ps), tuple(conf), tuple(ext), tuple(skipped))
