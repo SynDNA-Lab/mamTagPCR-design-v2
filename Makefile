@@ -3,10 +3,18 @@
 # Forward the sandbox proxy (and its CA) into the build when present.
 PROXY_ARGS := $(if $(HTTPS_PROXY),--build-arg HTTPS_PROXY=$(HTTPS_PROXY) --build-arg HTTP_PROXY=$(HTTP_PROXY)) $(if $(PROXY_CA_CERT_B64),--build-arg PROXY_CA_CERT_B64=$(PROXY_CA_CERT_B64))
 
-PY := $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3)
+# A .venv is only used if it was created on THIS machine (`make venv` stamps it). A venv
+# copied or mounted from another OS/arch has a python symlink into a foreign filesystem;
+# on macOS that resolves to /usr/bin/python3, the stub that asks to install the Xcode
+# command line tools ("xcode-select: Failed to locate 'python'").
+HOST := $(shell uname -sm)
+PY := $(shell [ -x .venv/bin/python ] && [ "`cat .venv/.host 2>/dev/null`" = "$(HOST)" ] && echo .venv/bin/python || echo python3)
 
+# Prefers uv (no system Python needed: `brew install uv`), else python3 -m venv.
+# --clear replaces a venv that was created on another machine.
 venv:
-	python3 -m venv .venv || uv venv .venv
+	if command -v uv >/dev/null 2>&1; then uv venv --clear --python 3.12 .venv; else python3 -m venv --clear .venv; fi
+	echo "$(HOST)" > .venv/.host
 	$(MAKE) dev
 
 install:
