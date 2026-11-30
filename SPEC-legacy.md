@@ -79,11 +79,34 @@ Rows are later ordered by `distance`, then by `oligorank`.
 
 ## crRNA + ranking — lines 1408-1468
 
-See `data/_extracted_rules.json` (machine-readable, extracted separately) for the
-exact per-strand `crRNAstart` formulas, the 20-nt slice and which strands get
-`reverseComplement`. Ranking heuristics live there too: `AAAA` in the spacer →
-rank 6 (it would terminate PolIII transcription); unconventional PAM `MCCC`/`RATR`
-→ +3; `strand == "reverse"` → +1. Ranks > 5 get a `*` appended in the result table.
+Verified directly from app.R:1421-1468. `start` is the 1-based match offset within
+the slot's window; `L = len(PAM)`; `ext` = extended search size; every spacer is 20 nt.
+R ranges are 1-based inclusive; the Python slice is given for a 0-based `t`.
+
+| strand | `crRNAstart` (R) | spacer |
+|---|---|---|
+| `direct` | `start + L + 200 - 17` | `rc(t_R[crRNAstart : crRNAstart+19])` → `rc(t[crRNAstart-1 : crRNAstart+19])` |
+| `reverse` | `start - L + 2*(17+3-start) + 200 - 17 - 2` | `t_R[crRNAstart-19 : crRNAstart]` → `t[crRNAstart-20 : crRNAstart]` (no revcomp) |
+| `direct*` | `start + L + 200` | `rc(t_R[crRNAstart : crRNAstart+19])` |
+| `reverse*` | `ext - start - L + 1 + 203` | `t_R[crRNAstart-19 : crRNAstart]` (no revcomp) |
+
+**Ranking** (lower = better; table is sorted by `distance`, then `oligorank`):
+- `grepl("AAAA", crRNA + dr)` → `rank = 6` (PolIII terminator). **QUIRK:** `dr[i]` is
+  still the placeholder string `"dr"` here (line 1447) — it is assigned later in the
+  attribution loop — so only the **spacer** is ever checked for `AAAA`, never the
+  direct repeat. Reproduce for byte parity; record in CHANGELOG-divergences.md.
+- PAM matches `MCCC` or `RATR` (unconventional) → `rank += 3`.
+- `strand == "reverse"` → `rank += 1` (cleavage site always before the STOP).
+- Rows with rank > 5 get a `*` appended in the result table.
+
+**Attribution match semantics (affects all ~36 blocks below).** Every block tests
+`countPattern(DNAString(hit_PAM), DNAString("MOTIF"), fixed = F) > 0` — the *found
+hit* is the **pattern** and the *motif* is the **subject**. With `fixed = FALSE`
+IUPAC codes match on **both** sides, and a pattern longer than its subject cannot
+match. So the test is: *hit fits inside motif at some offset, every position having
+overlapping IUPAC base sets.* Consequences: a 5-nt custom PAM hit never matches a
+4-nt motif, and a **shorter** custom PAM hit (e.g. 3-nt `TTT`) matches *inside* a
+4-nt motif like `TTCV` at offset 0. Do not "simplify" this to `find_all(motif, hit)`.
 
 ## Variant → direct-repeat attribution — lines 1480-2051
 
@@ -149,3 +172,50 @@ from disk on every Ensembl event (247, 278-280, 366-368):
 4. Download filenames computed eagerly, not as functions (4843, 4855) — captured at observer-run time.
 5. `output$offtarget` / `output$report` referenced in UI, never assigned; `output$forwardoligo`, `output$drlink`, `output$fdrlink`, `output$nopam`, `output$targetsequence` assigned, never shown.
 6. "Local" mode pins EnsDb `AH69187` (~Ensembl 94) while the REST path is live — same ID, different sequence, no indication on screen.
+
+## Attribution engine (app.R:1483-2051) — extraction results
+
+Machine-readable: `data/_extracted_rules.json` → `attribution` (36 ordered rows with
+`pam`, `requires_selected`, `requires_not_selected`, `cpf_slot`, `cpfname`,
+`cpfname_is_append`, `dr`, `crRNAdr`, line number). **Spot-check rows against the
+source before relying on them** — it came from an automated pass — and the captured
+oracle output (e.g. `M2_TOMM70_LbCas12a_TTTV/LbCas12a_TYCV/impLbCas12a`) is the
+ground truth to verify the engine against.
+
+**Semantics: 36 plain sequential `if`s, several fire per row, LAST ONE WINS** (some
+rows *append* to `cpfname` with `/` instead of replacing — that is why display names
+look like `AsCpf1_TATV/AsCpf1_TYCV`). Port as an ordered rule list evaluated in source
+order, not as a lookup. Only two direct-repeat pairs exist:
+
+| | DNA `dr` (goes into M2) | RNA `crRNAdr` (shown) |
+|---|---|---|
+| Lb | `ATCTACACTTAGTAGAAATTA` | `UAAUUUCUACUAAGUGUAGAU` |
+| As | `ATCTACAAGAGTAGAAATTA` | `UAAUUUCUACUCUUGUAGAU` |
+
+`sugname = "M2_" + genename + "_" + cpfname`. `crRNAs[i]` stores the **reverse
+complement** of the biological spacer (it goes into the reverse oligo M2 as-is; the
+display code revcomps it back).
+
+### Defects found by the extraction (each → CHANGELOG-divergences.md entry)
+
+7. **Line 1853** (`TTTV → enAsCas12a`) lacks the `cpf == "As_TTTV"` guard its sibling
+   at 1838 has. With `LbCpf1_TTTV` + `enAsCas12a` ticked and no `AsCpf1_*`, a genuine
+   Lb_TYCV-slot row is relabelled `enAsCas12a` **and gets the AsCas12a direct repeat**.
+8. **Line 1976** (`TATV → enAsCas12a`) lacks `cpf == "As_TATV"` (sibling at 1961 has
+   it): `impLbCas12a` + `enAsCas12a` corrupts `Lb_TAYV` rows the same way.
+9. **Line 1498 is shadowed** — its output can never survive (overwritten by 1870/1900/
+   2036). Line 1573 (`TCCV`) is the only block with no checkbox test at all.
+10. **Custom PAM** (`Other`) is validated only as `nchar > 2` (1041-1044). A 5-nt custom
+    PAM makes line 1483 throw "pattern is longer than the subject" and **aborts the
+    whole result loop**; a 3-nt one matches built-in motifs spuriously (see swapped
+    `countPattern` args above).
+11. `Other` **always receives the hard-coded AsCas12a DR** (2045-2048). The user's own
+    direct repeat `rvdr$data` is validated but **never read anywhere**.
+12. Line 1916 gives `MCCC` the AsCas12a DR although `appelements.R:6,9` lists MCCC as an
+    LbCas12a PAM; `endonucleases$PAM` is dropped at 1409 and never influences DR choice.
+13. Line 2038: `fixed = F > 0` (typo, accidentally correct); line 2042
+    `paste(rvname$data, sep="_")` is a no-op.
+
+Decide per defect (policy: fix where the papers are unambiguous, else ask) — but
+**first reproduce the legacy behaviour** so parity tests pin it, then change it
+deliberately with a changelog entry.
