@@ -8,6 +8,7 @@ with what was shown.
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict
 from typing import Literal
 
@@ -22,9 +23,14 @@ from .design import Row, design
 from .localdb import LocalDB
 from .pam import DEFAULT_EXT
 from .sequence import SequenceError
+from .variants import DATA
 from .variants import load as load_variants
 
 router = APIRouter(prefix="/api")
+
+
+def _json(name: str):
+    return json.loads((DATA / name).read_text())
 
 #: Input limits of the legacy form (appUI.R:474-573).
 MAX_ARM = 200
@@ -123,9 +129,16 @@ def config(request: Request) -> dict:
         "variants": list(v.variants),
         "defaults": list(v.defaults),
         "limits": {"arm": MAX_ARM, "ext": MAX_EXT, "ps": MAX_PS, "default_ext": DEFAULT_EXT},
+        "direct_repeats": {k: v["rna"] for k, v in _json("attribution_rules.json")["direct_repeats"].items()},
+        "example": _json("example.json"),
         "offline_species": request.app.state.local.species(),
         "ga_measurement_id": request.app.state.settings.ga_measurement_id,
     }
+
+
+@router.get("/templates")
+def templates() -> dict:
+    return _json("templates.json")
 
 
 @router.get("/target/{transcript_id}")

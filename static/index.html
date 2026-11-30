@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PCR tagging oligo design</title>
+<title>Mammalian PCR tagging</title>
+<meta name="description" content="Online oligo design tool for CRISPR/Cas12a-assisted PCR tagging of mammalian genes.">
+<link rel="icon" type="image/png" href="/static/assets/s62.png">
+<link rel="stylesheet" href="/static/style.css">
 {% if ga_id %}
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
 <script>
@@ -15,7 +18,380 @@
 {% endif %}
 </head>
 <body>
-<h1>PCR tagging oligo design</h1>
-<p>Frontend in progress; the JSON API is live at <code>/api</code> (docs at <a href="/docs">/docs</a>).</p>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <h1>Mammalian PCR tagging</h1>
+    <nav aria-label="Sections" id="tabs">
+      <a href="#what" data-tab="what">What is PCR tagging?</a>
+      <a href="#tool" data-tab="tool">Online oligo design tool</a>
+      <a href="#templates" data-tab="templates">Template cassettes</a>
+      <a href="#pcr" data-tab="pcr">Cassette PCR</a>
+      <a href="#about" data-tab="about">About</a>
+      <a href="#impressum" data-tab="impressum">Impressum</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+<!-- ======================================================== What is PCR tagging? -->
+<section id="tab-what" class="tab" hidden>
+  <div class="cols">
+    <div>
+      <p class="ref">See reference:</p>
+      <p class="ref-title"><a href="https://rupress.org/jcb/article/219/6/e201910210/151766/CRISPR-Cas12a-assisted-PCR-tagging-of-mammalian" target="_blank" rel="noopener">CRISPR/Cas12a-assisted PCR tagging of mammalian genes</a></p>
+      <p>Julia Fueller, Konrad Herbst, Matthias Meurer, Krisztina Gubicza, Bahtiyar Kurtulmus, Julia D. Knopf, Daniel Kirrmaier, Benjamin Buchmuller, Gislene Pereira, Marius K. Lemberg, Michael Knop<br>
+        J Cell Biol (2020) 219 (6): e201910210.<br>
+        doi: <a href="https://doi.org/10.1083/jcb.201910210" target="_blank" rel="noopener">https://doi.org/10.1083/jcb.201910210</a></p>
+
+      <h2 class="accent">What is PCR tagging?</h2>
+      <ul>
+        <li>PCR tagging is a one-step procedure for chromosomal gene tagging in mammals</li>
+        <li>PCR tagging enables the rapid creation of cell lines with targeted large chromosomal insertions, such as GFP</li>
+      </ul>
+
+      <h2 class="accent">How does PCR tagging work?</h2>
+      <ul>
+        <li>a gene specific PCR cassette is transfected into the target cells together with a helper plasmid containing a Cas12a endonuclease</li>
+        <li>the insertion of the PCR cassette into the chromosome yields a fusion of the tag (e.g. GFP) with the target gene</li>
+      </ul>
+
+      <h2 class="accent">How is the PCR cassette generated?</h2>
+      <ul>
+        <li>two gene specific tagging oligos (M1 and M2) provide the homology arms (50 to 90 nts in length) for targeted integration by HDR
+          <ul><li>the M2 tagging oligo additionally provides a protospacer sequence for the Cas12a endonuclease</li></ul></li>
+        <li>the generic template cassette provides the tag (e.g. a fluorescent protein) and additional features (e.g. a selection marker)
+          <ul><li>it also contains the backbone of a Cas12a specific crRNA gene, consisting of promoter and crRNA direct repeat</li></ul></li>
+      </ul>
+
+      <h2 class="accent">What is the tagging principle?</h2>
+      <ul>
+        <li>the PCR cassette contains a crRNA gene that is expressed inside the cell</li>
+        <li>the crRNA directs Cas12a (expressed from the helper plasmid) to the target locus close to the insertion site</li>
+        <li>stimulated by the double strand break the linear tagging cassette is inserted into the genome by HDR</li>
+        <li>the homology arm of the M1 tagging oligo directs in frame fusion of the tag with the target ORF, leading to the expression of a tagged protein from the target locus</li>
+        <li>integration leads to destruction of the crRNA target site, thus preventing re-cleavage of the locus</li>
+      </ul>
+    </div>
+    <figure><img src="/static/assets/pcrtagging2.svg" alt="Scheme of the PCR tagging principle" loading="lazy"></figure>
+  </div>
+
+  <hr>
+  <div class="cols">
+    <div>
+      <h2 class="accent">What do I need for PCR tagging?</h2>
+      <ul>
+        <li>the sequence of the target locus (e.g. your favorite gene)</li>
+        <li>two tagging oligos (M1 and M2) &rarr; design them with <a href="#tool">our oligo design tool</a></li>
+        <li>two helper plasmids
+          <ol>
+            <li>a template plasmid with the desired tag, list of PCR cassettes available <a href="#templates">here</a></li>
+            <li>a Cas12a (Cpf1) expression plasmid for co-transfection, available <a href="https://www.addgene.org/browse/article/28189750/" target="_blank" rel="noopener">here</a>, <a href="https://www.addgene.org/69988/" target="_blank" rel="noopener">here</a> and <a href="https://www.addgene.org/107941/" target="_blank" rel="noopener">here</a></li>
+          </ol></li>
+        <li>a suitable cell line &ndash; so far PCR tagging has been shown to work with these cell lines: HEK293T, HeLa, U2OS, RPE-1, mESCs, C2C12-1</li>
+      </ul>
+      <h2 class="accent">How to perform PCR tagging?</h2>
+      <ol class="roman">
+        <li>Design M1 and M2 tagging oligos</li>
+        <li>Order M1 and M2 tagging oligos</li>
+        <li>Run tagging PCR, protocol available <a href="#pcr">here</a></li>
+        <li>Transfect cells</li>
+        <li>Select/enrich positive cells</li>
+      </ol>
+    </div>
+    <figure><img src="/static/assets/s6.png" alt="Overview of the PCR tagging workflow" loading="lazy"></figure>
+  </div>
+</section>
+
+<!-- ================================================================ Design tool -->
+<section id="tab-tool" class="tab" hidden>
+
+  <!-- STEP 1 -->
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1" class="accent">STEP 1: Define your target sequence</h2>
+    <div class="cols">
+      <div>
+        <fieldset class="inline">
+          <legend class="hint">Please select an input method for your target:</legend>
+          <label><input type="radio" name="inputmethod" value="ensembl" checked> Ensembl transcript ID</label>
+          <label><input type="radio" name="inputmethod" value="sequence"> Target sequence</label>
+        </fieldset>
+
+        <div id="ens-block">
+          <p class="hint"><label for="inp-ensembl">Please enter the <a href="https://www.ensembl.org/Help/View?id=151" target="_blank" rel="noopener">Ensembl transcript ID</a> of your target:</label></p>
+          <div class="row">
+            <input id="inp-ensembl" type="text" placeholder="ENSTXXXXXXXXXXX" size="22" autocomplete="off" spellcheck="false" data-track="inp_ensembl">
+            <button type="button" id="btn-ens">Get sequence</button>
+          </div>
+          <p id="ens-feedback" class="feedback" role="status" aria-live="polite"></p>
+          <p class="small muted">Human, mouse, rat, zebrafish and fruit fly transcripts are also available offline: if Ensembl cannot be reached, the sequence is taken from a bundled table and the result says so.</p>
+        </div>
+
+        <div id="seq-block">
+          <p class="hint"><label for="inp-target">Provide your target sequence in the following way:<br>
+            <strong>200 nt before and 200 nt after the target site (stop codon), 403 nt altogether</strong></label></p>
+          <textarea id="inp-target" rows="4" spellcheck="false" autocomplete="off" data-track="inp_target"
+            placeholder="NNNNNNNNNN&hellip; 200 nt &middot; TAA &middot; 200 nt &hellip;NNNNNNNNNN"></textarea>
+          <div class="row"><button type="button" id="btn-example" class="secondary" data-track="example">Click here for an example</button></div>
+          <p id="target-feedback" class="feedback error" role="alert"></p>
+          <p id="target-summary" class="small muted" aria-live="polite"></p>
+        </div>
+      </div>
+      <figure><img src="/static/assets/oligos_part.svg" alt="The M1 and M2 tagging oligos on the target locus" loading="lazy"></figure>
+    </div>
+
+    <div id="searchspace" hidden>
+      <h3 class="hint">Search space: &plusmn;17 nt around the stop codon</h3>
+      <div class="cols">
+        <div id="searchspace-seq" class="mono scroll" aria-label="Sequence around the insertion site"></div>
+        <figure><img src="/static/assets/searchspace_c.png" alt="The confined search space" loading="lazy"></figure>
+      </div>
+      <p id="stopwarning" class="feedback error" role="alert"></p>
+    </div>
+  </section>
+  <hr>
+
+  <!-- STEP 2 -->
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2" class="accent">STEP 2: Provide a name</h2>
+    <p class="hint">This input will be used to generate meaningful names for the oligos.</p>
+    <p class="row"><label for="genename">Please provide a name (e.g. gene name):</label>
+      <input id="genename" type="text" value="GENE" size="14" maxlength="60" pattern="[\w.\-]+" data-track="genename"></p>
+    <p id="name-feedback" class="feedback error" role="alert"></p>
+  </section>
+  <hr>
+
+  <!-- STEP 3 -->
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3" class="accent">STEP 3: Select Cas12a (Cpf1) variant(s)</h2>
+    <div class="cols">
+      <div>
+        <p class="hint">PCR tagging makes use of published Cas12a (Cpf1) plasmids available from Addgene.<br>
+          In case you do not have access to all of them, you can unselect the plasmid.</p>
+        <fieldset id="variants" class="stack"><legend class="sr">Cas12a variants</legend></fieldset>
+        <div id="other-fields" hidden>
+          <p class="hint">In case new Cpf1 variants with different PAM site specificities and different direct repeat sequences become available, you can enter these here:</p>
+          <div class="grid3">
+            <label>PAM<input id="inp-pam" type="text" placeholder="PAM" autocomplete="off" spellcheck="false" data-track="inp_pam"></label>
+            <label>Direct repeat (RNA, 5'&rarr;3')<input id="inp-dr" type="text" placeholder="DIRECT REPEAT" autocomplete="off" spellcheck="false" data-track="inp_dr"></label>
+            <label>Plasmid name<input id="inp-name" type="text" placeholder="Plasmid name" value="Other" maxlength="60"></label>
+          </div>
+          <p class="small muted">PAM: <a href="https://www.bioinformatics.org/sms/iupac.html" target="_blank" rel="noopener">IUPAC codes for nucleotides</a> are allowed. Direct repeat: at least 11 nt of A, C, G, U. The oligos are built with the repeat you enter.</p>
+          <p id="other-feedback" class="feedback error" role="alert"></p>
+        </div>
+      </div>
+      <figure><img src="/static/assets/crrna.svg" alt="Structure of the crRNA: direct repeat and spacer" loading="lazy"></figure>
+    </div>
+  </section>
+  <hr>
+
+  <!-- STEP 4 -->
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4" class="accent">STEP 4: Tagging oligos: define length of homology arms and modification</h2>
+    <div class="cols">
+      <div>
+        <p class="hint">Please feel free to choose the desired lengths of the homology arms.<br>
+          We recommend to use 90 nt for the M1 tagging oligo and 55 nt for the M2 tagging oligo.<br>
+          The current setting limits the oligo length to 120 nt which allows affordable oligo synthesis.</p>
+        <p class="row"><label for="fiveha" class="c-m1">5'-homology arm for the M1 tagging oligo:</label>
+          <input id="fiveha" type="number" min="1" max="200" value="90" data-track="fiveha"></p>
+        <p class="row"><label for="threeha" class="c-m2">3'-homology arm for the M2 tagging oligos:</label>
+          <input id="threeha" type="number" min="1" max="200" value="55" data-track="threeha"></p>
+        <p><label><input type="checkbox" id="phospho" data-track="phospho"> Tick this checkbox to incorporate phosphorothioate modification into the 5' end of the M1 and M2 tagging oligos.</label></p>
+        <p class="row" id="ps-row"><label for="n-ps" class="hint">Number of phosphorothioate bonds:</label>
+          <input id="n-ps" type="range" min="1" max="20" value="5"> <output id="n-ps-out" for="n-ps">5</output></p>
+        <p id="arm-feedback" class="feedback error" role="alert"></p>
+        <p class="hint">The algorithm searches for possible PAM sites in the search space and generates the M1 and M2 tagging oligos as outlined in the image. Results update as you change the inputs.</p>
+      </div>
+      <figure><img src="/static/assets/oligos.svg" alt="Layout of the M1 and M2 tagging oligos" loading="lazy"></figure>
+    </div>
+  </section>
+  <hr>
+
+  <!-- RESULTS -->
+  <section id="results" class="step" aria-labelledby="s5" aria-live="polite" hidden>
+    <h2 id="s5" class="accent">STEP 5: Your tagging oligos</h2>
+
+    <fieldset class="inline">
+      <legend class="hint">Select tagging method</legend>
+      <label><input type="radio" name="method" value="fueller" checked data-track="method"> Original PCR tagging [Fueller'2020]</label>
+      <label><input type="radio" name="method" value="seamless" data-track="method"> Seamless PCR tagging</label>
+    </fieldset>
+
+    <div id="notes"></div>
+
+    <div id="out-fueller">
+      <h3 class="c-m1">M1 tagging oligo <span class="plain">(one forward oligo)</span></h3>
+      <p class="hint">Only one M1 tagging oligo is generated, since this oligo is independent from the PAM sites or Cas12a (Cpf1) variants.</p>
+      <div id="m1-table"></div>
+
+      <h3 class="c-m2">M2 tagging oligo(s) <span class="plain">(one or more reverse oligos)</span></h3>
+      <p class="hint">Zero, one or multiple M2 tagging oligos are generated, since the oligos depend on the PAM sites and Cas12a (Cpf1) variants.</p>
+      <div id="m2-table"></div>
+      <div id="rank-note" class="hint small"></div>
+    </div>
+
+    <div id="out-seamless" hidden>
+      <h3><span class="c-m1">M1</span>, <span class="c-m3">M3</span> &amp; <span class="c-m4">M4</span> tagging oligos</h3>
+      <p class="hint">Only one M1 and M3 tagging oligo is generated each, since these oligos are independent from the PAM sites or Cas12a (Cpf1) variants.<br>The M4 oligo is generic.</p>
+      <div id="seamless-fixed"></div>
+      <h3 class="c-m2">M2* tagging oligo(s) <span class="plain">(one or more reverse oligos)</span></h3>
+      <div id="seamless-m2"></div>
+    </div>
+
+    <div id="duplex-panel" hidden>
+      <h3 class="hint">Target direct and reverse strand with <span class="k-pam">PAM</span> and <span class="k-spacer">target</span>,
+        <span class="cut-legend">&#9660;&#9650;</span> Cas12a (Cpf1) cleavage sites, <span class="k-stop">stop codon</span>,
+        <span class="k-h3">3'-homology arm</span></h3>
+      <p class="small muted" id="duplex-caption"></p>
+      <div id="duplex" class="mono scroll" tabindex="0"></div>
+    </div>
+
+    <div id="ext-controls">
+      <hr>
+      <p class="hint" id="ext-intro">Please continue by selecting extended search space below, which will widen the region to search for suitable PAM sites in the 3'UTR of the gene. In this case the homology arm of the M2 tagging oligo is adjusted in such a manner that the binding site of the guide RNA is deleted. Since this is in the 3'UTR of the gene after the insertion site of the cassette, we deem this to be non-critical.</p>
+      <p class="row"><label><input type="checkbox" id="use-ext" data-track="extended"> Extended search space, number of nucleotides (max. 100):</label>
+        <input id="ext-n" type="number" min="1" max="100" value="50" disabled data-track="inp_ext"></p>
+      <div id="ext-out" hidden>
+        <h3 class="k-pam-ext">Extended search space</h3>
+        <div id="ext-table"></div>
+      </div>
+    </div>
+
+    <p class="hint" id="nextstep"></p>
+
+    <div class="downloads">
+      <button type="button" id="dl-xlsx" data-track="downloadxlsx">Download results (.xlsx)</button>
+      <button type="button" id="dl-csv" data-track="downloadcsv">Download results (.csv)</button>
+      <span id="dl-feedback" class="feedback error" role="alert"></span>
+    </div>
+  </section>
+
+  <p id="busy" class="muted small" role="status" aria-live="polite"></p>
+</section>
+
+<!-- ============================================================ Template cassettes -->
+<section id="tab-templates" class="tab" hidden>
+  <div class="cols">
+    <div>
+      <h2 class="accent">List of template cassettes</h2>
+      <p class="downloads">
+        <a class="button" href="/download/pMaCTag-sequences.zip" data-track="downloadseq">Download sequence files (.zip)</a>
+        <a class="button" href="/download/template_list.pdf" data-track="downloadtemplate">Download template list (.pdf)</a>
+      </p>
+      <p class="hint">The pMaCTag plasmids are available at
+        <a href="https://www.addgene.org/browse/article/28197017/" target="_blank" rel="noopener">Addgene</a> and at
+        <a href="https://www.plasmids.eu/" target="_blank" rel="noopener">plasmids.eu</a>.<br>
+        If you have any further questions, please feel free to contact the corresponding author,
+        <a href="mailto:m.knop@zmbh.uni-heidelberg.de">Michael Knop.</a></p>
+    </div>
+    <figure><img src="/static/assets/tags.svg" alt="Tags available in the template cassettes" loading="lazy"></figure>
+  </div>
+  <div class="scroll"><table id="template-table" class="data">
+    <caption class="sr">Template cassettes by tag and selection marker</caption>
+  </table></div>
+</section>
+
+<!-- ================================================================== Cassette PCR -->
+<section id="tab-pcr" class="tab" hidden>
+  <h2 class="accent">Example protocol for the amplification of the gene tagging PCR cassette</h2>
+  <p><strong>Template:</strong> pMaCTag-Z21<br>
+     <strong>Primer:</strong> M1 and M2 tagging oligos, designed with <a href="#tool">our oligo design tool</a><br>
+     <strong>Expected size:</strong> ~ 3.4 kbp</p>
+  <div class="cols4">
+    <div><h3 class="hint">PCR mixture &ndash; HiFi polymerase</h3>
+      <table class="data compact"><thead><tr><th></th><th>&micro;L</th></tr></thead><tbody>
+      <tr><td>10x HiFi buffer</td><td>5</td></tr><tr><td>dNTPs (10 mM)</td><td>5</td></tr>
+      <tr><td>M1 tagging oligo (10 &micro;M)</td><td>2.5</td></tr><tr><td>M2 tagging oligo (10 &micro;M)</td><td>2.5</td></tr>
+      <tr><td>Template (~ 100 ng)</td><td>1</td></tr><tr><td>Betaine (5 M)</td><td>5</td></tr>
+      <tr><td>MgCl<sub>2</sub> (50 mM)</td><td>1</td></tr><tr><td>*HiFi Polymerase (1 U/&micro;l)</td><td>1</td></tr>
+      <tr><td>H<sub>2</sub>O</td><td>Ad 50</td></tr></tbody></table></div>
+    <div><h3 class="hint">PCR mixture &ndash; Phusion polymerase</h3>
+      <table class="data compact"><thead><tr><th></th><th>&micro;L</th></tr></thead><tbody>
+      <tr><td>10x HiFi buffer</td><td>5</td></tr><tr><td>dNTPs (10 mM)</td><td>5</td></tr>
+      <tr><td>M1 tagging oligo (10 &micro;M)</td><td>2.5</td></tr><tr><td>M2 tagging oligo (10 &micro;M)</td><td>2.5</td></tr>
+      <tr><td>Template (~ 100 ng)</td><td>1</td></tr><tr><td>Betaine (5 M)</td><td>5</td></tr>
+      <tr><td>MgCl<sub>2</sub> (50 mM)</td><td>1</td></tr><tr><td>Phusion Polymerase (ThermoFisher)</td><td>0.5</td></tr>
+      <tr><td>H<sub>2</sub>O</td><td>Ad 50</td></tr></tbody></table></div>
+    <div><h3 class="hint">PCR mixture &ndash; Velocity polymerase</h3>
+      <table class="data compact"><thead><tr><th></th><th>&micro;L</th></tr></thead><tbody>
+      <tr><td>10x HiFi buffer</td><td>5</td></tr><tr><td>dNTPs (10 mM)</td><td>5</td></tr>
+      <tr><td>M1 tagging oligo (10 &micro;M)</td><td>2.5</td></tr><tr><td>M2 tagging oligo (10 &micro;M)</td><td>2.5</td></tr>
+      <tr><td>Template (~ 100 ng)</td><td>1</td></tr><tr><td>Betaine (5 M)</td><td>5</td></tr>
+      <tr><td>MgCl<sub>2</sub> (50 mM)</td><td>1</td></tr><tr><td>Velocity Polymerase (Bioline)</td><td>0.25</td></tr>
+      <tr><td>H<sub>2</sub>O</td><td>Ad 50</td></tr></tbody></table></div>
+    <div><h3 class="hint">PCR standard program</h3>
+      <table class="data compact"><thead><tr><th>Step</th><th>&deg;C</th><th>min</th><th></th></tr></thead><tbody>
+      <tr><td>1</td><td>95</td><td>3:00</td><td></td></tr><tr><td>2</td><td>95</td><td>0:20</td><td></td></tr>
+      <tr><td>3</td><td>64</td><td>0:30</td><td></td></tr><tr><td>4</td><td>72</td><td>2:20</td><td>Go to 2. step x 29</td></tr>
+      <tr><td>5</td><td>72</td><td>5:00</td><td></td></tr><tr><td>6</td><td>4</td><td>hold</td><td></td></tr></tbody></table></div>
+  </div>
+  <div class="hint">
+    <p><em>*HiFi-Polymerase is our self-purified DNA polymerase.<br>10x HiFi buffer &ndash; to be used with any polymerase:</em></p>
+    <ul><li>200 mM Tris-HCl, pH 8.8</li><li>100 mM (NH<sub>4</sub>)<sub>2</sub>SO<sub>4</sub></li><li>500 mM KCl</li><li>1% (v/v) Triton X-100</li><li>1 mg/ml BSA</li><li>20 mM MgCl<sub>2</sub></li></ul>
+    <p><em>We note that the Phusion polymerase using the manufacturer supplied buffer does not work for cassette amplification with M1 and M2 tagging oligos, whereas for Velocity polymerase using the buffer provided by the manufacturer good amounts of the product are obtained.</em></p>
+    <p><em>We suggest pipetting on ice and pre-heating the PCR machine or hot start.</em></p>
+    <p><em>We found that all polymerases work well using the buffer conditions and amplification above.</em></p>
+  </div>
+  <figure><img src="/static/assets/PCR_tagging_schemas.png" alt="Schemes of the PCR tagging strategies" loading="lazy"></figure>
+</section>
+
+<!-- ========================================================================== About -->
+<section id="tab-about" class="tab" hidden>
+  <h2 class="accent">Publication about the tagging method</h2>
+  <p class="ref-title"><a href="https://rupress.org/jcb/article/219/6/e201910210/151766/CRISPR-Cas12a-assisted-PCR-tagging-of-mammalian" target="_blank" rel="noopener">CRISPR/Cas12a-assisted PCR tagging of mammalian genes</a></p>
+  <p>Julia Fueller, Konrad Herbst, Matthias Meurer, Krisztina Gubicza, Bahtiyar Kurtulmus, Julia D. Knopf, Daniel Kirrmaier, Benjamin Buchmuller, Gislene Pereira, Marius K. Lemberg, Michael Knop<br>
+    J Cell Biol (2020) 219 (6): e201910210. doi: <a href="https://doi.org/10.1083/jcb.201910210" target="_blank" rel="noopener">https://doi.org/10.1083/jcb.201910210</a></p>
+
+  <h2 class="accent">References for the online oligo design tool</h2>
+  <ul>
+    <li><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4638220/" target="_blank" rel="noopener">Direct repeat sequences of Cas12a (Cpf1) orthologs</a></li>
+    <li><a href="https://academic.oup.com/nar/advance-article/doi/10.1093/nar/gky815/5103950" target="_blank" rel="noopener">T&oacute;th E et al. (2018). Mb- and FnCpf1 nucleases are active in mammalian cells: activities and PAM preferences of four wild-type Cpf1 nucleases and of their altered PAM specificity variants. Nucleic Acids Research.</a></li>
+    <li><a href="https://www.nature.com/articles/s41587-018-0011-0" target="_blank" rel="noopener">Kleinstiver B. P. et al. (2019). Engineered CRISPR-Cas12a variants with increased activities and improved targeting ranges for gene, epigenetic and base editing. Nature Biotechnology.</a></li>
+    <li>Target sequences are retrieved from the <a href="https://rest.ensembl.org/" target="_blank" rel="noopener">Ensembl REST API</a>.</li>
+  </ul>
+
+  <h2 class="accent">Disclaimer</h2>
+  <p>The information contained in this website is correct to the best of our knowledge. Under no circumstance shall the authors be liable for any potential mistakes, claim, damage or loss arising from the use of the application <em>'Online oligo design tool for PCR tagging in mammalian cells'</em>. The use of the tool and the reliance on any information on the site is solely at the user's own risk. Only for non-commercial, academic or research purposes.</p>
+
+  <h2 class="accent">Updates</h2>
+  <ul class="plain">
+    <li>21.06.2022 <a href="https://plasmids.eu" target="_blank" rel="noopener">plasmids.eu</a> links added to template list</li>
+    <li>09.09.2020 <a href="https://www.addgene.org/137715/" target="_blank" rel="noopener">impLbCas12a</a> added to Cas12a selection</li>
+    <li>04.06.2020 Ensembl ID-based target input now also through our local database possible (no dependence on Ensembl database availability)</li>
+    <li>29.10.2019 Oligo ranking updated &ndash; cleavage after STOP codon preferred</li>
+    <li>22.05.2019 Template list completed with Addgene links to mNeonGreen plasmids</li>
+    <li>10.04.2019 Code adjusted to Ensembl 96 release</li>
+    <li>13.03.2019 <a href="https://www.addgene.org/107941/" target="_blank" rel="noopener">enAsCas12a</a> added to Cas12a selection</li>
+    <li>21.01.2019 List of species extended for Ensembl Transcript ID input</li>
+    <li>10.01.2019 Template list updated with Addgene links</li>
+    <li>18.12.2018 Human target input enabled also through Ensembl Transcript ID</li>
+  </ul>
+
+  <h2 class="accent">Bug fixes</h2>
+  <ul>
+    <li>Fixed bug causing that impLbCas12a PAM-sites were always shown in the result table</li>
+    <li>Fixed forward oligo length when choosing the phosphorothioate modification option</li>
+    <li>Fixed result table showing PAM sites belonging to not chosen Cas12a plasmids</li>
+    <li>Fixed target column in the results of the 17 nt search space after entering a new target</li>
+    <li>Fixed incorrect URL-s in the template list</li>
+  </ul>
+</section>
+
+<!-- ===================================================================== Impressum -->
+<section id="tab-impressum" class="tab" hidden>
+  <figure><img src="/static/assets/impressum.png" alt="Impressum" loading="lazy"></figure>
+  <p><a href="mailto:m.knop@zmbh.uni-heidelberg.de">m.knop (at) zmbh.uni-heidelberg.de</a><br>
+     <a href="http://www.knoplab.de" target="_blank" rel="noopener">www.knoplab.de</a></p>
+</section>
+
+</main>
+
+<footer class="wrap small muted">
+  <p>Mammalian PCR tagging oligo design tool. Only for non-commercial, academic or research purposes.</p>
+</footer>
+<script src="/static/app.js" defer></script>
 </body>
 </html>

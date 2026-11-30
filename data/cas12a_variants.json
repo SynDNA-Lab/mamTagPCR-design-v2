@@ -1,30 +1,243 @@
 {
-  "_comment": "Search-slot cascade of the legacy app (app.R:1124-1320). Each slot searches ONE motif, attributed to the first candidate whose variant is ticked. Slot order is significant: hits are concatenated slot-major within each search window, and row order is positionally joined to the plasmid label. A slot with no ticked candidate is empty (legacy left tycv stale or crashed - see SPEC-legacy.md defect 14).",
-  "variants": [
-    {"id": "LbCpf1_TTTV",  "name": "LbCas12a/LbCpf1 (TTTV)",  "addgene": "69988",  "dr_family": "Lb"},
-    {"id": "LbCpf1_TYCV",  "name": "LbCas12a/LbCpf1 (TYCV)",  "addgene": "89355",  "dr_family": "Lb", "also": "TYTV"},
-    {"id": "impLbCas12a",  "name": "impLbCas12a",             "addgene": "137715", "dr_family": "Lb", "also": "TNTN, TWCV, CYCV"},
-    {"id": "AsCpf1_TTTV",  "name": "AsCas12a/AsCpf1 (TTTV)",  "addgene": "69982",  "dr_family": "As"},
-    {"id": "AsCpf1_TATV",  "name": "AsCas12a/AsCpf1 (TATV)",  "addgene": "89353",  "dr_family": "As", "also": "RATR, TTTV"},
-    {"id": "AsCpf1_TYCV",  "name": "AsCas12a/AsCpf1 (TYCV)",  "addgene": "89351",  "dr_family": "As", "also": "TTTV, MCCC"},
-    {"id": "enAsCas12a",   "name": "enAsCas12a",              "addgene": "107942", "dr_family": "As", "also": "TTYN, VTTV, TRTV"},
-    {"id": "Other",        "name": "Other (user-defined)",    "dr_family": "As"}
-  ],
-  "defaults": ["LbCpf1_TTTV", "LbCpf1_TYCV", "impLbCas12a", "AsCpf1_TTTV", "AsCpf1_TATV", "AsCpf1_TYCV", "enAsCas12a"],
-  "slots": [
-    {"slot": "tycv",   "label": "Lb_TYCV", "candidates": [["LbCpf1_TYCV", "TYYV"], ["impLbCas12a", "TYTV"], ["LbCpf1_TTTV", "TTTV"]]},
-    {"slot": "tayv",   "label": "Lb_TAYV", "candidates": [["impLbCas12a", "TAYV"]]},
-    {"slot": "trtv",   "label": "Lb_TRTV", "candidates": [["impLbCas12a", "TRTV"]]},
-    {"slot": "cycv",   "label": "Lb_CYCV", "candidates": [["impLbCas12a", "CYCV"]]},
-    {"slot": "tytt",   "label": "Lb_TYTT", "candidates": [["impLbCas12a", "TYTT"]]},
-    {"slot": "astttv", "label": "As_TTTV", "candidates": [["AsCpf1_TATV", "TTTV"], ["AsCpf1_TYCV", "TTTV"], ["AsCpf1_TTTV", "TTTV"], ["enAsCas12a", "TTTV"]]},
-    {"slot": "astycv", "label": "As_TYCV", "candidates": [["AsCpf1_TYCV", "TYCV"], ["enAsCas12a", "TTCV"]]},
-    {"slot": "astatv", "label": "As_TATV", "candidates": [["AsCpf1_TATV", "TATV"], ["enAsCas12a", "TATV"]]},
-    {"slot": "mccc",   "label": "As_MCCC", "candidates": [["AsCpf1_TYCV", "MCCC"]]},
-    {"slot": "ratr",   "label": "As_RATR", "candidates": [["AsCpf1_TATV", "RATR"]]},
-    {"slot": "ttyt",   "label": "As_TTYN", "candidates": [["enAsCas12a", "TTYT"]]},
-    {"slot": "vttv",   "label": "As_VTTV", "candidates": [["enAsCas12a", "VTTV"]]},
-    {"slot": "tgtv",   "label": "As_TRTV", "candidates": [["enAsCas12a", "TGTV"]]},
-    {"slot": "other",  "label": "other",   "candidates": [["Other", "@custom"]]}
-  ]
+ "_comment": "Search-slot cascade of the legacy app (app.R:1124-1320). Each slot searches ONE motif, attributed to the first candidate whose variant is ticked. Slot order is significant: hits are concatenated slot-major within each search window, and row order is positionally joined to the plasmid label. A slot with no ticked candidate is empty (legacy left tycv stale or crashed - see SPEC-legacy.md defect 14).",
+ "variants": [
+  {
+   "id": "LbCpf1_TTTV",
+   "name": "LbCas12a/LbCpf1 (TTTV)",
+   "addgene": "69988",
+   "dr_family": "Lb",
+   "plasmid": "pY016"
+  },
+  {
+   "id": "LbCpf1_TYCV",
+   "name": "LbCas12a/LbCpf1 (TYCV)",
+   "addgene": "89355",
+   "dr_family": "Lb",
+   "also": "TYTV",
+   "plasmid": "pY230"
+  },
+  {
+   "id": "impLbCas12a",
+   "name": "impLbCas12a",
+   "addgene": "137715",
+   "dr_family": "Lb",
+   "also": "TNTN, TWCV, CYCV",
+   "plasmid": "pVE13300"
+  },
+  {
+   "id": "AsCpf1_TTTV",
+   "name": "AsCas12a/AsCpf1 (TTTV)",
+   "addgene": "69982",
+   "dr_family": "As",
+   "plasmid": "pY010"
+  },
+  {
+   "id": "AsCpf1_TATV",
+   "name": "AsCas12a/AsCpf1 (TATV)",
+   "addgene": "89353",
+   "dr_family": "As",
+   "also": "RATR, TTTV",
+   "plasmid": "pY220"
+  },
+  {
+   "id": "AsCpf1_TYCV",
+   "name": "AsCas12a/AsCpf1 (TYCV)",
+   "addgene": "89351",
+   "dr_family": "As",
+   "also": "TTTV, MCCC",
+   "plasmid": "pY210"
+  },
+  {
+   "id": "enAsCas12a",
+   "name": "enAsCas12a",
+   "addgene": "107942",
+   "dr_family": "As",
+   "also": "TTYN, VTTV, TRTV",
+   "plasmid": "pCAG-enAsCas12a-HF1"
+  },
+  {
+   "id": "Other",
+   "name": "Other (user-defined)",
+   "dr_family": "As"
+  }
+ ],
+ "defaults": [
+  "LbCpf1_TTTV",
+  "LbCpf1_TYCV",
+  "impLbCas12a",
+  "AsCpf1_TTTV",
+  "AsCpf1_TATV",
+  "AsCpf1_TYCV",
+  "enAsCas12a"
+ ],
+ "slots": [
+  {
+   "slot": "tycv",
+   "label": "Lb_TYCV",
+   "candidates": [
+    [
+     "LbCpf1_TYCV",
+     "TYYV"
+    ],
+    [
+     "impLbCas12a",
+     "TYTV"
+    ],
+    [
+     "LbCpf1_TTTV",
+     "TTTV"
+    ]
+   ]
+  },
+  {
+   "slot": "tayv",
+   "label": "Lb_TAYV",
+   "candidates": [
+    [
+     "impLbCas12a",
+     "TAYV"
+    ]
+   ]
+  },
+  {
+   "slot": "trtv",
+   "label": "Lb_TRTV",
+   "candidates": [
+    [
+     "impLbCas12a",
+     "TRTV"
+    ]
+   ]
+  },
+  {
+   "slot": "cycv",
+   "label": "Lb_CYCV",
+   "candidates": [
+    [
+     "impLbCas12a",
+     "CYCV"
+    ]
+   ]
+  },
+  {
+   "slot": "tytt",
+   "label": "Lb_TYTT",
+   "candidates": [
+    [
+     "impLbCas12a",
+     "TYTT"
+    ]
+   ]
+  },
+  {
+   "slot": "astttv",
+   "label": "As_TTTV",
+   "candidates": [
+    [
+     "AsCpf1_TATV",
+     "TTTV"
+    ],
+    [
+     "AsCpf1_TYCV",
+     "TTTV"
+    ],
+    [
+     "AsCpf1_TTTV",
+     "TTTV"
+    ],
+    [
+     "enAsCas12a",
+     "TTTV"
+    ]
+   ]
+  },
+  {
+   "slot": "astycv",
+   "label": "As_TYCV",
+   "candidates": [
+    [
+     "AsCpf1_TYCV",
+     "TYCV"
+    ],
+    [
+     "enAsCas12a",
+     "TTCV"
+    ]
+   ]
+  },
+  {
+   "slot": "astatv",
+   "label": "As_TATV",
+   "candidates": [
+    [
+     "AsCpf1_TATV",
+     "TATV"
+    ],
+    [
+     "enAsCas12a",
+     "TATV"
+    ]
+   ]
+  },
+  {
+   "slot": "mccc",
+   "label": "As_MCCC",
+   "candidates": [
+    [
+     "AsCpf1_TYCV",
+     "MCCC"
+    ]
+   ]
+  },
+  {
+   "slot": "ratr",
+   "label": "As_RATR",
+   "candidates": [
+    [
+     "AsCpf1_TATV",
+     "RATR"
+    ]
+   ]
+  },
+  {
+   "slot": "ttyt",
+   "label": "As_TTYN",
+   "candidates": [
+    [
+     "enAsCas12a",
+     "TTYT"
+    ]
+   ]
+  },
+  {
+   "slot": "vttv",
+   "label": "As_VTTV",
+   "candidates": [
+    [
+     "enAsCas12a",
+     "VTTV"
+    ]
+   ]
+  },
+  {
+   "slot": "tgtv",
+   "label": "As_TRTV",
+   "candidates": [
+    [
+     "enAsCas12a",
+     "TGTV"
+    ]
+   ]
+  },
+  {
+   "slot": "other",
+   "label": "other",
+   "candidates": [
+    [
+     "Other",
+     "@custom"
+    ]
+   ]
+  }
+ ]
 }

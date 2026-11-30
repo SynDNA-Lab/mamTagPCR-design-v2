@@ -30,4 +30,7 @@ packages = ["app", "pipeline"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["network: hits the live Ensembl REST service (deselect with -m 'not network')"]
+markers = [
+  "network: hits the live Ensembl REST service (deselect with -m 'not network')",
+  "ui: drives the page in headless Chromium (skipped when no browser is available)",
+]

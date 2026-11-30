@@ -12,8 +12,8 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -71,6 +71,14 @@ def create_app(settings: Settings | None = None, client: ensembl.Client | None =
     def index(request: Request) -> HTMLResponse:
         tpl = request.app.state.templates.get_template("index.html")
         return HTMLResponse(tpl.render(ga_id=request.app.state.settings.ga_measurement_id))
+
+    downloads = {"pMaCTag-sequences.zip": "application/zip", "template_list.pdf": "application/pdf"}
+
+    @app.get("/download/{name}")
+    def download(name: str) -> FileResponse:
+        if name not in downloads:  # a whitelist, never a path
+            raise HTTPException(404)
+        return FileResponse(ROOT / "data" / name, media_type=downloads[name], filename=name)
 
     if STATIC.is_dir():
         app.mount("/static", StaticFiles(directory=STATIC), name="static")

@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import ensembl as E
+from app.localdb import LocalDB
 from app.main import Settings, create_app
 from tests.test_ensembl import _ok
 from tests.test_parity import TARGETS
@@ -26,7 +27,7 @@ def _nosleep(monkeypatch):
 
 @pytest.fixture
 def client():
-    with TestClient(create_app(Settings(), _ensembl())) as c:
+    with TestClient(create_app(Settings(), _ensembl(), LocalDB())) as c:
         yield c
 
 
@@ -125,7 +126,7 @@ def test_target_errors(client, path, status):
 
 
 def test_target_unavailable_is_503():
-    c = TestClient(create_app(Settings(), _ensembl(lambda r: httpx.Response(503))))
+    c = TestClient(create_app(Settings(), _ensembl(lambda r: httpx.Response(503)), LocalDB()))
     with c:
         assert c.get("/api/target/ENST00000284320").status_code == 503
 
@@ -140,7 +141,7 @@ def test_default_page_contains_no_analytics(client):
 
 
 def test_analytics_only_when_configured():
-    with TestClient(create_app(Settings(ga_measurement_id="G-TEST123"), _ensembl())) as c:
+    with TestClient(create_app(Settings(ga_measurement_id="G-TEST123"), _ensembl(), LocalDB())) as c:
         assert "G-TEST123" in c.get("/").text
         assert c.get("/api/config").json()["ga_measurement_id"] == "G-TEST123"
 
@@ -205,3 +206,33 @@ def test_config_lists_the_bundled_species(bundled):
         sp = c.get("/api/config").json()["offline_species"]
     assert sp == [{"slug": "homo_sapiens", "label": "Human", "assembly": "GRCh38",
                    "release": "116", "transcripts": 1}]
+
+
+# --- static content the page depends on ------------------------------------------------------
+
+
+def test_config_carries_the_example_and_direct_repeats(client):
+    c = client.get("/api/config").json()
+    assert c["example"]["genename"] == "TOMM70" and len(c["example"]["target"]) == 403
+    assert c["direct_repeats"]["As"] == "UAAUUUCUACUCUUGUAGAU"
+    assert all("plasmid" in v for v in c["variants"] if v["id"] != "Other")
+
+
+def test_templates_and_downloads(client):
+    t = client.get("/api/templates").json()["templates"]
+    assert len(t) == 34 and t[0]["tag"] == "moxBFP" and t[0]["addgene"]["zeocin"]["id"] == "120044"
+    assert client.get("/download/template_list.pdf").content.startswith(b"%PDF")
+    assert client.get("/download/pMaCTag-sequences.zip").content.startswith(b"PK")
+    assert client.get("/download/app.R").status_code == 404
+    assert client.get("/download/..%2Fpyproject.toml").status_code == 404
+
+
+def test_page_and_assets_are_served(client):
+    html = client.get("/").text
+    assert "Mammalian PCR tagging" in html and "/static/app.js" in html
+    for path in ("/static/app.js", "/static/style.css", "/static/assets/oligos.svg"):
+        assert client.get(path).status_code == 200, path
+    # every asset the page references exists
+    import re
+    for src in re.findall(r'(?:src|href)="(/static/[^"]+)"', html):
+        assert client.get(src).status_code == 200, src
