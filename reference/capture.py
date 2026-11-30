@@ -116,7 +116,7 @@ def restart_legacy(container: str, url: str, timeout: int = 90) -> None:
     """Fresh R process per case. The legacy app keeps results in globals (`<<-`) that
     leak between compute runs and between sessions, so a shared process makes outputs
     depend on run order. A restart makes every fixture deterministic."""
-    subprocess.run(["docker", "restart", container], check=True, capture_output=True)
+    subprocess.run(["docker", "restart", "-t", "0", container], check=True, capture_output=True)
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:

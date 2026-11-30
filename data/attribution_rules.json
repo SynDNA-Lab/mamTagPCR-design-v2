@@ -1,0 +1,644 @@
+{
+ "_comment": "Ordered variant->name/direct-repeat attribution rules (app.R:1483-2051). Evaluate in order; every matching rule fires and LATER RULES OVERWRITE EARLIER ONES; \"append\" rules extend the current name. See SPEC-legacy.md.",
+ "direct_repeats": {
+  "Lb": {
+   "dna": "ATCTACACTTAGTAGAAATTA",
+   "rna": "UAAUUUCUACUAAGUGUAGAU"
+  },
+  "As": {
+   "dna": "ATCTACAAGAGTAGAAATTA",
+   "rna": "UAAUUUCUACUCUUGUAGAU"
+  }
+ },
+ "rules": [
+  {
+   "line": 1483,
+   "motifs": [
+    "TTCV"
+   ],
+   "selected": [
+    "LbCpf1_TYCV"
+   ],
+   "not_selected": [
+    "impLbCas12a"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCas12a_TYCV"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1498,
+   "motifs": [
+    "TTCV"
+   ],
+   "selected": [
+    "impLbCas12a"
+   ],
+   "not_selected": [
+    "LbCpf1_TYCV"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "impLbCas12a"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1513,
+   "motifs": [
+    "TTCV"
+   ],
+   "selected": [
+    "LbCpf1_TYCV",
+    "impLbCas12a"
+   ],
+   "not_selected": [],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCas12a_TYCV/impLbCas12a"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1528,
+   "motifs": [
+    "TCTV"
+   ],
+   "selected": [
+    "LbCpf1_TYCV"
+   ],
+   "not_selected": [
+    "impLbCas12a"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCas12a_TYCV"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1543,
+   "motifs": [
+    "TCTV"
+   ],
+   "selected": [
+    "impLbCas12a"
+   ],
+   "not_selected": [
+    "LbCpf1_TYCV"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "impLbCas12a"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1558,
+   "motifs": [
+    "TCTV"
+   ],
+   "selected": [
+    "LbCpf1_TYCV",
+    "impLbCas12a"
+   ],
+   "not_selected": [],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCas12a_TYCV/impLbCas12a"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1573,
+   "motifs": [
+    "TCCV"
+   ],
+   "selected": [],
+   "not_selected": [],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCas12a_TYCV"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1586,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "LbCpf1_TTTV",
+    "LbCpf1_TYCV",
+    "impLbCas12a"
+   ],
+   "not_selected": [],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCas12a_TTTV/LbCas12a_TYCV/impLbCas12a"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1602,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "LbCpf1_TTTV"
+   ],
+   "not_selected": [
+    "LbCpf1_TYCV",
+    "impLbCas12a"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCas12a_TTTV"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1618,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "LbCpf1_TYCV"
+   ],
+   "not_selected": [
+    "LbCpf1_TTTV",
+    "impLbCas12a"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCpf1_TYCV"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1634,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "impLbCas12a"
+   ],
+   "not_selected": [
+    "LbCpf1_TTTV",
+    "LbCpf1_TYCV"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "impLbCas12a"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1650,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "LbCpf1_TTTV",
+    "LbCpf1_TYCV"
+   ],
+   "not_selected": [
+    "impLbCas12a"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCas12a_TTTV/LbCpf1_TYCV"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1666,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "LbCpf1_TTTV",
+    "impLbCas12a"
+   ],
+   "not_selected": [
+    "LbCpf1_TYCV"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCas12a_TTTV/impLbCas12a"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1682,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "LbCpf1_TYCV",
+    "impLbCas12a"
+   ],
+   "not_selected": [
+    "LbCpf1_TTTV"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "LbCpf1_TYCV/impLbCas12a"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1698,
+   "motifs": [
+    "TAYV",
+    "TRTV",
+    "CYCV",
+    "TYTT"
+   ],
+   "selected": [
+    "impLbCas12a"
+   ],
+   "not_selected": [],
+   "slot": "Lb*",
+   "name": {
+    "mode": "set",
+    "value": "impLbCas12a"
+   },
+   "dr": "Lb"
+  },
+  {
+   "line": 1723,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "AsCpf1_TTTV"
+   ],
+   "not_selected": [],
+   "slot": "As_TTTV",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TTTV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1738,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "AsCpf1_TATV"
+   ],
+   "not_selected": [
+    "AsCpf1_TYCV"
+   ],
+   "slot": "As_TTTV",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TATV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1754,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "AsCpf1_TYCV"
+   ],
+   "not_selected": [
+    "AsCpf1_TATV"
+   ],
+   "slot": "As_TTTV",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TYCV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1770,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "AsCpf1_TATV",
+    "AsCpf1_TYCV"
+   ],
+   "not_selected": [
+    "AsCpf1_TTTV"
+   ],
+   "slot": "As_TTTV",
+   "name": {
+    "mode": "set",
+    "value": "AsCpf1_TATV/AsCpf1_TYCV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1787,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "AsCpf1_TATV",
+    "AsCpf1_TYCV",
+    "AsCpf1_TTTV"
+   ],
+   "not_selected": [],
+   "slot": "As_TTTV",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TTTV/AsCas12a_TATV/AsCas12a_TYCV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1804,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "AsCpf1_TYCV",
+    "AsCpf1_TTTV"
+   ],
+   "not_selected": [
+    "AsCpf1_TATV"
+   ],
+   "slot": "As_TTTV",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TTTV/AsCas12a_TYCV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1821,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "AsCpf1_TATV",
+    "AsCpf1_TTTV"
+   ],
+   "not_selected": [
+    "AsCpf1_TYCV"
+   ],
+   "slot": "As_TTTV",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TTTV/AsCas12a_TATV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1838,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "enAsCas12a"
+   ],
+   "not_selected": [],
+   "slot": "As_TTTV",
+   "name": {
+    "mode": "append",
+    "value": "enAsCas12a"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1853,
+   "motifs": [
+    "TTTV"
+   ],
+   "selected": [
+    "enAsCas12a"
+   ],
+   "not_selected": [
+    "AsCpf1_TATV",
+    "AsCpf1_TYCV",
+    "AsCpf1_TTTV"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "enAsCas12a"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1870,
+   "motifs": [
+    "TYCV"
+   ],
+   "selected": [
+    "AsCpf1_TYCV"
+   ],
+   "not_selected": [],
+   "slot": "As_TYCV",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TYCV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1885,
+   "motifs": [
+    "TTCV"
+   ],
+   "selected": [
+    "enAsCas12a"
+   ],
+   "not_selected": [],
+   "slot": "As_TYCV",
+   "name": {
+    "mode": "append",
+    "value": "enAsCas12a"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1900,
+   "motifs": [
+    "TTCV"
+   ],
+   "selected": [
+    "enAsCas12a"
+   ],
+   "not_selected": [
+    "AsCpf1_TYCV"
+   ],
+   "slot": "As_TYCV",
+   "name": {
+    "mode": "set",
+    "value": "enAsCas12a"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1916,
+   "motifs": [
+    "MCCC"
+   ],
+   "selected": [
+    "AsCpf1_TYCV"
+   ],
+   "not_selected": [],
+   "slot": "As_MCCC",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TYCV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1931,
+   "motifs": [
+    "TATV"
+   ],
+   "selected": [
+    "AsCpf1_TATV"
+   ],
+   "not_selected": [],
+   "slot": "As_TATV",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TATV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1946,
+   "motifs": [
+    "RATR"
+   ],
+   "selected": [
+    "AsCpf1_TATV"
+   ],
+   "not_selected": [],
+   "slot": "As_RATR",
+   "name": {
+    "mode": "set",
+    "value": "AsCas12a_TATV"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1961,
+   "motifs": [
+    "TATV"
+   ],
+   "selected": [
+    "enAsCas12a"
+   ],
+   "not_selected": [],
+   "slot": "As_TATV",
+   "name": {
+    "mode": "append",
+    "value": "enAsCas12a"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1976,
+   "motifs": [
+    "TATV"
+   ],
+   "selected": [
+    "enAsCas12a"
+   ],
+   "not_selected": [
+    "AsCpf1_TATV"
+   ],
+   "slot": null,
+   "name": {
+    "mode": "set",
+    "value": "enAsCas12a"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 1991,
+   "motifs": [
+    "TTYT"
+   ],
+   "selected": [
+    "enAsCas12a"
+   ],
+   "not_selected": [],
+   "slot": "As_TTYN",
+   "name": {
+    "mode": "set",
+    "value": "enAsCas12a"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 2006,
+   "motifs": [
+    "VTTV"
+   ],
+   "selected": [
+    "enAsCas12a"
+   ],
+   "not_selected": [],
+   "slot": "As_VTTV",
+   "name": {
+    "mode": "set",
+    "value": "enAsCas12a"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 2021,
+   "motifs": [
+    "TGTV"
+   ],
+   "selected": [
+    "enAsCas12a"
+   ],
+   "not_selected": [],
+   "slot": "As_TRTV",
+   "name": {
+    "mode": "set",
+    "value": "enAsCas12a"
+   },
+   "dr": "As"
+  },
+  {
+   "line": 2036,
+   "motifs": [
+    "@custom"
+   ],
+   "selected": [
+    "Other"
+   ],
+   "not_selected": [],
+   "slot": "other",
+   "name": {
+    "mode": "custom"
+   },
+   "dr": "As"
+  }
+ ]
+}

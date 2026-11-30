@@ -1,0 +1,101 @@
+"""One design request, end to end: target -> ranked M2 table + M1 (+ seamless set).
+
+No HTML here and no framework imports; ``api.py`` and the tests call this directly.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from . import oligos
+from .attribution import Attribution, attribute
+from .crrna import rank as penalty_rank
+from .crrna import spacer
+from .pam import DC, DE, DEFAULT_EXT, RC, RE, Hit, search
+from .sequence import reverse_complement, to_rna, validate_target
+from .variants import load as load_variants
+
+CSV_COLUMNS = (
+    "Suggested name", "Sequence", "Length", "Rank",
+    "crRNA (direct repeat + spacer)", "Cas12a (Cpf1)", "PAM", "Strand",
+)
+
+
+@dataclass(frozen=True)
+class Request:
+    target: str
+    genename: str = "GENE"
+    selected: frozenset[str] = frozenset(load_variants().defaults)
+    five_ha: int = 90
+    three_ha: int = 55
+    phospho: bool = False
+    n_ps: int = 5  # only used when phospho is on
+    ext: int = DEFAULT_EXT  # extended search size (legacy default 50)
+    custom_pam: str | None = None
+    custom_name: str = ""
+    #: Reproduce known legacy defects bit for bit (used to pin the golden fixtures
+    #: before each fix is made deliberately; see CHANGELOG-divergences.md).
+    legacy_quirks: bool = False
+
+    @property
+    def ps(self) -> int:
+        return self.n_ps if self.phospho else 0
+
+
+@dataclass(frozen=True)
+class Row:
+    hit: Hit
+    spacer: str  # legacy crRNAs[i]
+    attribution: Attribution
+    penalty: int  # legacy oligorank; > 5 => starred
+    sequence: str  # M2, with '*' phosphorothioates
+    length: int  # plaintext length, '*' excluded
+
+    @property
+    def confined(self) -> bool:
+        return self.hit.window in (DC, RC)
+
+    @property
+    def csv_strand(self) -> str:
+        return "direct" if self.hit.window in (DC, DE) else "reverse"
+
+    @property
+    def crrna_column(self) -> str:
+        return self.attribution.crrna_dr + to_rna(reverse_complement(self.spacer))
+
+
+@dataclass(frozen=True)
+class Design:
+    request: Request
+    m1: str
+    confined: tuple[Row, ...]  # sorted, rank-ordered
+    extended: tuple[Row, ...]
+
+
+def _build_row(req: Request, h: Hit) -> Row:
+    sp = spacer(req.target, h, req.ext)
+    attr = attribute(
+        h.pam, h.slot, req.selected, genename=req.genename,
+        custom_pam=req.custom_pam, custom_name=req.custom_name,
+    )
+    arm_start = None
+    if req.legacy_quirks and h.window == DE and not req.phospho:
+        # Legacy plaintext direct* path, no phosphorothioates: +203 (defect 1)
+        arm_start = h.start + h.width + 203 + len(sp)
+    seq = oligos.m2(req.target, h, req.ext, req.three_ha, sp, attr.dr, req.ps, arm_start=arm_start)
+    return Row(h, sp, attr, penalty_rank(h, sp), seq, oligos.m2_length(req.three_ha, sp, attr.dr))
+
+
+def _order(rows: list[Row]) -> list[Row]:
+    """``order(distance)`` then ``order(oligorank)`` -- both stable (app.R:4066-4075)."""
+    return sorted(sorted(rows, key=lambda r: r.hit.distance), key=lambda r: r.penalty)
+
+
+def design(req: Request) -> Design:
+    target = validate_target(req.target)
+    req = Request(**{**req.__dict__, "target": target})
+    hits = search(target, req.selected, ext=req.ext, custom_pam=req.custom_pam)
+    rows = [_build_row(req, h) for h in hits]
+    conf = _order([r for r in rows if r.confined])
+    ext = _order([r for r in rows if not r.confined])
+    return Design(req, oligos.m1(target, req.five_ha, req.ps), tuple(conf), tuple(ext))
