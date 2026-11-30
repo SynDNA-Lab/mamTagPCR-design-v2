@@ -1,4 +1,4 @@
-.PHONY: venv install dev test findings run flanks reference-up reference-down capture clean
+.PHONY: venv install dev test test-ui docker findings run flanks reference-up reference-down capture clean
 
 # Forward the sandbox proxy (and its CA) into the build when present.
 PROXY_ARGS := $(if $(HTTPS_PROXY),--build-arg HTTPS_PROXY=$(HTTPS_PROXY) --build-arg HTTP_PROXY=$(HTTP_PROXY)) $(if $(PROXY_CA_CERT_B64),--build-arg PROXY_CA_CERT_B64=$(PROXY_CA_CERT_B64))
@@ -18,6 +18,14 @@ dev:
 
 test:
 	$(PY) -m pytest -q
+
+# Browser tests (need Chromium; PCRTAG_CHROMIUM overrides the path).
+test-ui:
+	$(PY) -m pytest -q -m ui
+
+# Image with the offline tables baked in (run `make flanks` first).
+docker:
+	docker build -f deploy/Dockerfile -t pcr-tagging .
 
 # Measured divergence footprint vs the legacy oracle (the numbers in BUGFIX-LOG.md).
 findings:

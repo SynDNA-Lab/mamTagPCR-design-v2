@@ -45,7 +45,11 @@ def create_app(settings: Settings | None = None, client: ensembl.Client | None =
         app.state.settings = settings or Settings.from_env()
         app.state.ensembl = client or ensembl.Client()
         app.state.local = local if local is not None else LocalDB.load()
-        log.info("bundled offline tables: %s", app.state.local.species() or "none")
+        if len(app.state.local):
+            log.info("bundled offline tables: %s", app.state.local.species())
+        else:
+            log.warning("no bundled flank tables in data/flanks -- run `make flanks`; "
+                        "transcript lookup has no offline fallback until then")
         app.state.templates = Environment(
             loader=FileSystemLoader(STATIC), autoescape=select_autoescape(["html"])
         )

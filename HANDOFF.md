@@ -43,10 +43,11 @@ network except Ensembl REST. Deliberately modelled on the sibling project
   `pipeline/build_flanks.py` precomputes the 403-nt window around every annotated
   stop codon per species from the Ensembl FTP GTF + genome FASTA, stored 2-bit
   packed (`app/sequence.py` has the codec). Species: **human, mouse, rat,
-  zebrafish, fly**, listed in `pipeline/species.toml` (one line each — the
-  `../cds-recoder/pipeline/organisms.toml` pattern). Est. ~34 MB total.
-  Failover is **automatic**; the result states which source answered and which
-  Ensembl release it came from.
+  zebrafish, fly**, listed in `pipeline/species.toml` (one block each). Measured, Ensembl
+  116: 547,065 transcripts (all isoforms), **56.5 MB** (human 27.3, mouse 17.8, rat 5.4,
+  zebrafish 4.1, fly 3.3), loads in 0.3 s / ~220 MB RSS, lookup 33 µs. Failover is
+  **automatic**; the result states which source answered and which Ensembl release.
+  Windows were checked against live REST: 75/75 random transcripts identical (15 per species).
 - **Out of scope** for this rebuild (both from the new manuscript, add later):
   `pMaCTag-2A-*` template cassettes, and a 5'-biotin modification toggle.
 
@@ -57,8 +58,10 @@ network except Ensembl REST. Deliberately modelled on the sibling project
 - `docker` works. R is **not** installed locally — the legacy app only runs in the
   reference container.
 - The legacy repo is a sibling directory: `../mammalian_PCR_tagging_oligo_design_tool`.
+- `ftp.ensembl.org` is reachable: `pub/release-N/gtf/<species>/` and `.../fasta/<species>/dna/`
+  (`current_gtf` 404s). `make flanks` downloads into `pipeline/cache` (gitignored).
 
-## Done so far (all committed; `make test` = 224 passing)
+## Done so far (all committed; `make test` = 338 passing, 14 skipped by design)
 
 **Oracle + fixtures.** `reference/Dockerfile` runs the legacy app (ubuntu apt R 4.3.3 -
 CRAN is firewalled here; documented deviation). `reference/capture.py` drives it with
@@ -107,24 +110,37 @@ TOMM70 example exactly. `Translation.start/end` INCLUDE the STOP codon; window i
 - The legacy app crashes with `Other` ticked alone (same cause as `enAsCas12a` alone, D14);
   the custom-PAM fixtures tick LbCas12a (TTTV) too.
 
+## What else exists now
+
+- `annotate.py` — typed duplex segments in target coordinates; tests check every segment
+  against the PAM/spacer/arm of the oligo it describes (all four windows).
+- `api.py` / `main.py` — `/api/config`, `/api/design`, `/api/export/{csv,xlsx}`,
+  `/api/target/{id}` (`?source=auto|ensembl|bundled`), `/api/templates`, `/download/*`,
+  `/healthz`. Limits follow the legacy form (arms 1-200, ext 1-100, 1-20 PS).
+- `pipeline/build_flanks.py` + `app/localdb.py` — offline tables (not committed; `make
+  flanks`, ~10 min and ~3 GB of downloads). Skips and counts split stop codons, windows off
+  the chromosome and N. FTP layout differs per species; files are discovered from the
+  directory listings (`discover`, `pick_fasta`).
+- `static/` — the frontend: six tabs, live design (no Compute button), duplex figure,
+  seamless view, downloads, optional GA via `data-track` attributes. `tests/test_ui.py`
+  drives it in Chromium (`make test-ui`).
+- `deploy/` (Dockerfile, systemd unit, nginx), `.github/workflows/test.yml`, `.dockerignore`.
+  The image was built and smoke-tested (healthy, 547k transcripts loaded, FBtr and ENST
+  resolved offline).
+- New legacy findings logged on the way: D22 (a long 3'-arm aborts the legacy result),
+  D23 (nothing checks the STOP codon).
+
 ## Next steps
 
-1. **Awaiting the lab** (no work until they decide) - #1 `direct*` arm start (+200 in use)
-   and #12 `MCCC` enzyme/direct repeat; evidence in `BUGFIX-LOG.md`.
-2. `annotate.py` - typed segments (`pam`, `spacer`, `stop`, `cleavage`, `homology`) for the
-   duplex figure; colours/legend follow the old app (`app.R:2283-3630`, `appelements.R`).
-3. `api.py` + `main.py` (FastAPI, modelled on `../cds-recoder/app/main.py`): `/api/design`,
-   `/api/target/{id}`, `/api/export.{csv,xlsx}`. Sync `def` endpoints (httpx is sync).
-4. **Fallback:** `pipeline/build_flanks.py`, `pipeline/species.toml`, `app/localdb.py`;
-   automatic failover on `EnsemblUnavailable`, result labelled with source + release.
-   Reachable from here: `rest.ensembl.org`; `ftp.ensembl.org` returned 404 on the
-   directory index probe - check the real GTF/FASTA paths before relying on it.
-5. Frontend (`static/`): five live tabs, responsive, prose/figures from `appelements.R`
-   and `www/` (drop the 5 unreferenced assets); optional GA behind
-   `PCRTAG_GA_MEASUREMENT_ID` (off by default); no Disqus.
-6. `deploy/` (Dockerfile, systemd, nginx), README, `make test` in CI.
-7. Pin divergence #21 (extended-only branch) with a fixture; add custom-PAM and
-   multi-variant-conflict cases (#7, #8) to the capture matrix before changing them.
+1. **Awaiting the lab** — #1 `direct*` arm start (+200 in use) and #12 `MCCC`
+   enzyme/direct repeat; evidence in `BUGFIX-LOG.md`.
+2. **Deploy:** run `make flanks`, `make docker`, put nginx in front; keep the legacy
+   container available for a grace period. Decide the GA id (default off) and, if enabled,
+   match the consent text.
+3. Before go-live: review the About tab text (the update log still ends in 2022 — add the
+   rewrite and the fixes from `BUGFIX-LOG.md`), and check the template links and downloads.
+4. Out of scope, later: `pMaCTag-2A-*` cassettes and the 5'-biotin toggle.
+5. Write the bug-fix report from `BUGFIX-LOG.md` (`make findings` regenerates the numbers).
 
 ## Working agreements
 
