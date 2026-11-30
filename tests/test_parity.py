@@ -30,7 +30,7 @@ def _cases():
     for d in sorted(GOLDEN.glob("*/case.json")):
         meta = json.loads(d.read_text())
         if meta.get("no_table") or meta["case"]["extended"]:
-            continue  # extended + legacy-failure cases are handled separately
+            continue  # extended + legacy-failure cases have their own tests below
         yield pytest.param(d.parent, meta["case"], id=d.parent.name)
 
 
@@ -50,3 +50,19 @@ def test_csv_matches_legacy(path, case, method):
     d = design(_request(case))
     recs = export.standard_records(d) if method == "fueller" else export.seamless_records(d)
     assert export.to_csv(recs) == golden
+
+
+def _ext_cases():
+    for d in sorted(GOLDEN.glob("*/case.json")):
+        meta = json.loads(d.read_text())
+        if meta["case"]["extended"] and not meta.get("no_table"):
+            yield pytest.param(d.parent, meta["case"], id=d.parent.name)
+
+
+@pytest.mark.parametrize("path,case", list(_ext_cases()))
+def test_extended_csv_matches_legacy(path, case):
+    golden = (path / "fueller.csv").read_text()
+    req = _request(case)
+    req = Request(**{**req.__dict__, "ext": case["extended"]})
+    d = design(req)
+    assert export.to_csv(export.standard_records(d, extended=True)) == golden

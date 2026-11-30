@@ -13,22 +13,37 @@ def _rank_label(i: int, row: Row) -> str:
     return f"{i}*" if row.penalty > 5 else str(i)
 
 
-def _m2_records(rows: tuple[Row, ...]) -> list[list[str]]:
+def _m2_records(rows: tuple[Row, ...], offset: int = 0) -> list[list[str]]:
+    """Table rows; ``offset`` continues the Rank numbering (extended rows follow the
+    confined ones: ``i + length(confined)``, app.R:4163)."""
     return [
-        [r.attribution.sugname, r.sequence, f"{r.length} nt", _rank_label(i, r),
+        [r.attribution.sugname, r.sequence, f"{r.length} nt", _rank_label(i + offset, r),
          r.crrna_column, r.attribution.cpfname, r.hit.pam, r.csv_strand]
         for i, r in enumerate(rows, 1)
     ]
 
 
-def _m1_record(d: Design) -> list[str]:
-    n = d.request.ps
+def _m1_record(d: Design, *, count_stars: bool = False) -> list[str]:
+    n = 0 if count_stars else d.request.ps
     return [f"M1_{d.request.genename}", d.m1, f"{len(d.m1) - n} nt", "Forward oligo", "", "", "", ""]
 
 
-def standard_records(d: Design) -> list[list[str]]:
-    """Header-less rows of the standard (Fueller) export: M2 rows, blank, M1."""
-    return _m2_records(d.confined) + [[""] * 8, _m1_record(d)]
+def standard_records(d: Design, *, extended: bool = False) -> list[list[str]]:
+    """Header-less rows of the standard (Fueller) export.
+
+    Confined rows, then -- when the user applied an extended search space -- the
+    extended rows, then a blank row and M1.
+
+    Legacy quirk (``legacy_quirks``): in the extended layout the M1 length counts the
+    phosphorothioate ``*`` characters (app.R:4209 vs 4101), unlike the confined layout.
+    """
+    if extended and d.extended:
+        recs = _m2_records(d.confined) + _m2_records(d.extended, offset=len(d.confined))
+        m1 = _m1_record(d, count_stars=d.request.legacy_quirks)
+    else:
+        recs = _m2_records(d.confined)
+        m1 = _m1_record(d)
+    return recs + [[""] * 8, m1]
 
 
 def seamless_records(d: Design) -> list[list[str]]:
