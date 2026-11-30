@@ -132,6 +132,13 @@ documented behaviour and no switch; *kept* = legacy behaviour is right and now e
   return nothing without a message; sites where the arm does not fit are now reported and the rest
   are shown.*
 
+### D23 — nothing checks what sits at the STOP position (`app.R:725`)
+- **Fixed (non-blocking).** The legacy form checked length (403 nt) and alphabet only. A pasted
+  sequence whose positions 201-203 are not a stop codon (an off-by-one paste, a wrong strand) was
+  designed around silently. The API now returns a warning naming the three bases; the design is still
+  produced, because the user may know better. Transcript-ID retrieval already refuses such targets.
+- **Tests:** `test_target_without_a_stop_codon_warns_but_still_designs`.
+
 ---
 
 ## Open — awaiting the lab

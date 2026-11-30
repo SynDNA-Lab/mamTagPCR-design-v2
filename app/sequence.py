@@ -41,14 +41,22 @@ def clean_sequence(seq: str) -> str:
     return re.sub(r"\s", "", seq).upper()
 
 
+TARGET_LEN = 403  # 200 nt upstream + STOP codon + 200 nt downstream
+
+
 def validate_target(seq: str) -> str:
-    """Clean *seq* and reject anything that is not unambiguous DNA."""
+    """Clean *seq*; require unambiguous DNA of exactly 403 nt (app.R:725-731)."""
     seq = clean_sequence(seq)
     bad = set(seq) - set("ACGT")
     if bad:
         raise SequenceError(
             "Target sequence contains non-ACGT character(s): "
             + ", ".join(sorted(bad))
+        )
+    if len(seq) != TARGET_LEN:
+        raise SequenceError(
+            f"Please provide a sequence of {TARGET_LEN} nt (got {len(seq)}) or retrieve "
+            "your target by providing the Ensembl transcript ID."
         )
     return seq
 

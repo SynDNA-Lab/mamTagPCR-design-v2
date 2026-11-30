@@ -36,6 +36,7 @@ Legacy line numbers refer to `app.R` unless noted; details in `SPEC-legacy.md`.
 | 20 | Seamless XLSX splits sheets by regex on the name (`M2\*_\|M3_` / `M1_\|M4`, 4861) | a gene whose name merely contains `M4` lands on both sheets | split by oligo type | fixed |
 | 21 | Extended-only results (no PAM in the 17-nt space) take a separate branch (4240-4332) | pinned by `rand2__lbtttv…__ext50`; the legacy workbook has no empty `17 nt search space` sheet and the new one matches | **fixed** (pinned) |
 | 22 | A 3'-arm running past the 403-nt window (extended-space sites, arm ≥ ~100-150 nt) aborts the whole result with an out-of-bounds error and no message | affected sites are returned as `skipped` with the available room; the others are shown | **fixed** |
+| 23 | Nothing checks that positions 201-203 are a STOP codon (725-731 check length and alphabet only) | the API returns a non-blocking warning | **fixed** |
 | 18 | Reproduction environment | legacy deployed on R 4.4.2 / Bioc 3.20 | oracle image uses Ubuntu apt R 4.3.3 / Biostrings 2.70 (CRAN is firewalled in the build sandbox) | note |
 
 ## Awaiting the lab

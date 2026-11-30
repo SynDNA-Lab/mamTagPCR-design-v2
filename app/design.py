@@ -80,6 +80,8 @@ class Design:
     #: Extended-space sites whose 3'-arm would run past the 403-nt window. The legacy app
     #: failed with an out-of-bounds error and showed nothing at all.
     skipped: tuple[Skipped, ...] = ()
+    #: Non-blocking notes for the user (e.g. no STOP codon at positions 201-203).
+    warnings: tuple[str, ...] = ()
 
 
 def _build_row(req: Request, h: Hit) -> Row:
@@ -95,6 +97,18 @@ def _build_row(req: Request, h: Hit) -> Row:
 def _order(rows: list[Row]) -> list[Row]:
     """``order(distance)`` then ``order(oligorank)`` -- both stable (app.R:4066-4075)."""
     return sorted(sorted(rows, key=lambda r: r.hit.distance), key=lambda r: r.penalty)
+
+
+STOPS = ("TAA", "TAG", "TGA")
+
+
+def _warnings(target: str) -> tuple[str, ...]:
+    """The legacy app never checked what sits at 201-203; every oligo is built around it."""
+    codon = target[200:203]
+    if codon in STOPS:
+        return ()
+    return (f"Positions 201-203 of the target read {codon}, not a STOP codon "
+            "(TAA, TAG or TGA); the oligos are designed around those three bases.",)
 
 
 def design(req: Request) -> Design:
@@ -114,4 +128,4 @@ def design(req: Request) -> Design:
             rows.append(_build_row(req, h))
     conf = _order([r for r in rows if r.confined])
     ext = _order([r for r in rows if not r.confined])
-    return Design(req, oligos.m1(target, req.five_ha, req.ps), tuple(conf), tuple(ext), tuple(skipped))
+    return Design(req, oligos.m1(target, req.five_ha, req.ps), tuple(conf), tuple(ext), tuple(skipped), _warnings(target))

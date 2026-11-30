@@ -10,9 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import variants as V
-from .sequence import find_all, reverse_complement, validate_pattern
+from .sequence import TARGET_LEN, find_all, reverse_complement, validate_pattern
 
-TARGET_LEN = 403
 STOP_START = 201  # 1-based
 #: Confined search space: 17 nt either side of the STOP codon (JCB 2020 Fig. 7a).
 CONFINED = 17
@@ -71,7 +70,7 @@ def search(
     Order: window-major (direct, reverse, direct*, reverse*), then slot-major in the
     cascade order of ``data/cas12a_variants.json``, then ascending ``start``.
     """
-    if len(target) != TARGET_LEN or target[STOP_START - 1 : STOP_START + 2] != target[200:203]:
+    if len(target) != TARGET_LEN:
         raise ValueError(f"target must be {TARGET_LEN} nt")
     selected = set(selected)
     if custom_pam is not None:
