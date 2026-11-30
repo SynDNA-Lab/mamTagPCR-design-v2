@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pcr-tagging"
+version = "0.1.0"
+description = "Oligo design tool for CRISPR-Cas12a-assisted mammalian PCR tagging (standard and seamless)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "jinja2>=3.1",
+    "httpx>=0.27",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+# Only needed to (re)build the bundled stop-codon flank tables from Ensembl.
+pipeline = ["tomli>=2.0; python_version<'3.11'"]
+# Only needed to drive the legacy Shiny app and capture parity fixtures.
+reference = ["playwright>=1.47"]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools]
+packages = ["app", "pipeline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
