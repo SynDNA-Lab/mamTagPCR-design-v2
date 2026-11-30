@@ -1,0 +1,11 @@
+{
+  "case": {
+    "target": "tomm70",
+    "variants": "all",
+    "threeha": 100,
+    "fiveha": 120,
+    "phospho": true,
+    "extended": null
+  },
+  "id": "tomm70__all__3ha100_5ha120__ps"
+}

@@ -30,3 +30,4 @@ packages = ["app", "pipeline"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["network: hits the live Ensembl REST service (deselect with -m 'not network')"]

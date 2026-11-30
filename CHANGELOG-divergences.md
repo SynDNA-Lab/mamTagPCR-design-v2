@@ -12,7 +12,7 @@ Legacy line numbers refer to `app.R` unless noted; details in `SPEC-legacy.md`.
 
 | # | Defect | Legacy | New | Status |
 |---|---|---|---|---|
-| 1 | `direct*` M2 3'-arm offset inconsistent | HTML path +200 (2185); CSV with phosphorothioates +200; CSV **without** phosphorothioates **+203** (3701) | +200 everywhere (arm starts immediately after the protospacer, as `reverse*` does) | **open** — confirm +200 is the intended geometry; the CSV is what users order |
+| 1 | `direct*` M2 3'-arm offset inconsistent | HTML path +200 (2185); CSV with phosphorothioates +200; CSV **without** phosphorothioates **+203** (3701) | +200 everywhere (arm starts immediately after the protospacer, as `reverse*` does) | **fixed by default, awaiting lab confirmation.** Evidence: `tests/test_divergences.py` shows the corrected no-PS oligo equals the oracle's own PS oligo with the stars removed, so legacy +203 is the outlier. Pinned under `legacy_quirks` |
 | 2 | `csvoutput <- csvoutput[-c(n+1..n+3),]` inside the per-row loop (3765) | re-executed every iteration | removed (no-op by construction) | fixed |
 | 3 | `mod_outtable_seamless(data)` ignores its argument (4811) | reads `rvoc$data` from closure | pure function of the design | fixed |
 | 4 | Download filenames evaluated eagerly (4843, 4855) | captured at observer-run time | computed at request time | fixed |
@@ -27,8 +27,11 @@ Legacy line numbers refer to `app.R` unless noted; details in `SPEC-legacy.md`.
 | 13 | `fixed = F > 0` typo (2038); `paste(rvname$data, sep="_")` no-op (2042) | accidentally correct | cleaned | fixed |
 | 14 | `tycv` slot has no final `else` (1124-1146) | fresh process: `object 'tycv' not found`, no table, no message. Long-running process: **stale hits from the previous compute of any session** | empty slot yields no hits | fixed — e.g. `enAsCas12a` alone now works |
 | 15 | Results stored via `<<-` globals (`sortedallpam`, `csvoutputr`, `revreport`) | shared across concurrent sessions | request-scoped | fixed |
-| 16 | Extended-layout CSV: M1 length counts phosphorothioate `*` (4209) | `nchar(m1)` | confined layout subtracts the stars (4101); extended should too | **pinned** under `legacy_quirks`; fixed otherwise |
+| 16 | M1 length counts phosphorothioate `*` in the **extended CSV** (4209) and in the **XLSX `Forward oligo` sheet** (3818-3828) | 114 nt reported for a 109-nt oligo | stars excluded everywhere, as the confined CSV already does (4101) | **fixed by default**; pinned under `legacy_quirks` |
 | 17 | `AAAA` PolIII-terminator rank penalty never inspects the direct repeat (1452) | `dr[i]` is still the placeholder `"dr"`, so only the spacer is checked | **pinned** — a spacer/DR junction `AAAA` is not penalised; decide whether it should be |
+| 19 | **Undocumented ranking rule hidden in the HTML-rendering code** (3111-3557) | ten `reverse*` display branches each do `oligorank[i] <- oligorank[i] + 1` when the crRNA ends within 1 nt of the STOP codon or overlaps it (`(ext-start)-(len(PAM)+len(spacer)) <= 1`). Ranking therefore depends on which drawing branch runs, and is invisible in the ranking section (1452-1466) | made an explicit rule in `crrna.rank` / `crrna.stop_gap`; behaviour unchanged | **kept** (scientifically sensible: the cleavage site is too close to the insertion site). Found only because the extended-table order disagreed with the oracle |
+| 20 | Seamless XLSX splits sheets by regex on the name (`M2\*_\|M3_` / `M1_\|M4`, 4861) | a gene whose name merely contains `M4` lands on both sheets | split by oligo type | fixed |
+| 21 | Extended-only results (no PAM in the 17-nt space) take a separate code branch (4240-4332) with its own copy of the sort and `csvoutputr <<- NULL` | different path, never exercised by the golden matrix | not yet pinned | **open** — add a fixture |
 | 18 | Reproduction environment | legacy deployed on R 4.4.2 / Bioc 3.20 | oracle image uses Ubuntu apt R 4.3.3 / Biostrings 2.70 (CRAN is firewalled in the build sandbox) | note |
 
 ## Decisions needed from the lab

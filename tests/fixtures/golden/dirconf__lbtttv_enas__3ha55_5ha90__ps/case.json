@@ -1,0 +1,11 @@
+{
+  "case": {
+    "target": "dirconf",
+    "variants": "lbtttv_enas",
+    "threeha": 55,
+    "fiveha": 90,
+    "phospho": true,
+    "extended": null
+  },
+  "id": "dirconf__lbtttv_enas__3ha55_5ha90__ps"
+}

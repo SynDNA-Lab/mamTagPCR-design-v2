@@ -66,3 +66,43 @@ def test_extended_csv_matches_legacy(path, case):
     req = Request(**{**req.__dict__, "ext": case["extended"]})
     d = design(req)
     assert export.to_csv(export.standard_records(d, extended=True)) == golden
+
+
+def test_no_fixture_is_an_html_error_page():
+    """Guard against a capture race that saved the app's home page as a download."""
+    bad = [str(p) for p in GOLDEN.glob("*/*.csv")
+           if p.read_bytes()[:15].lower().startswith((b"<!doctype html", b"<html"))]
+    assert not bad, bad
+
+
+def test_matrix_is_complete():
+    """Every case in the capture matrix has a fixture (catches a half-finished capture)."""
+    from reference.capture import build_matrix
+    missing = [c.id for c in build_matrix() if not (GOLDEN / c.id / "case.json").exists()]
+    assert not missing, missing
+
+
+def _xlsx_cells(source) -> dict[str, list[tuple]]:
+    """{sheet title: [row tuples]} with '' normalised to None."""
+    from openpyxl import load_workbook
+    wb = load_workbook(source)
+    return {ws.title: [tuple(None if v == "" else v for v in r) for r in ws.iter_rows(values_only=True)]
+            for ws in wb.worksheets}
+
+
+@pytest.mark.parametrize("path,case", list(_cases()))
+@pytest.mark.parametrize("method", ["fueller", "seamless"])
+def test_xlsx_matches_legacy(path, case, method):
+    import io
+    d = design(_request(case))
+    sheets = export.standard_sheets(d) if method == "fueller" else export.seamless_sheets(d)
+    assert _xlsx_cells(io.BytesIO(export.to_xlsx(sheets))) == _xlsx_cells(path / f"{method}.xlsx")
+
+
+@pytest.mark.parametrize("path,case", list(_ext_cases()))
+def test_extended_xlsx_matches_legacy(path, case):
+    import io
+    req = _request(case)
+    d = design(Request(**{**req.__dict__, "ext": case["extended"]}))
+    sheets = export.standard_sheets(d, extended=True)
+    assert _xlsx_cells(io.BytesIO(export.to_xlsx(sheets))) == _xlsx_cells(path / "fueller.xlsx")

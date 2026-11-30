@@ -83,7 +83,7 @@ def _build_row(req: Request, h: Hit) -> Row:
         # Legacy plaintext direct* path, no phosphorothioates: +203 (defect 1)
         arm_start = h.start + h.width + 203 + len(sp)
     seq = oligos.m2(req.target, h, req.ext, req.three_ha, sp, attr.dr, req.ps, arm_start=arm_start)
-    return Row(h, sp, attr, penalty_rank(h, sp), seq, oligos.m2_length(req.three_ha, sp, attr.dr))
+    return Row(h, sp, attr, penalty_rank(h, sp, req.ext), seq, oligos.m2_length(req.three_ha, sp, attr.dr))
 
 
 def _order(rows: list[Row]) -> list[Row]:

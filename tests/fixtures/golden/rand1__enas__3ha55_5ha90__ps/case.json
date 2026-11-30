@@ -1,0 +1,13 @@
+{
+  "case": {
+    "target": "rand1",
+    "variants": "enas",
+    "threeha": 55,
+    "fiveha": 90,
+    "phospho": true,
+    "extended": null
+  },
+  "id": "rand1__enas__3ha55_5ha90__ps",
+  "no_table": true,
+  "nextstep": ""
+}

@@ -109,6 +109,9 @@ def build_matrix() -> list[Case]:
     for tgt in ("tomm70", "dirconf", "extonly", "revconf"):
         cases.append(Case(tgt, extended=50))
     cases.append(Case("extonly", variants="enas", extended=100))
+    # extended + phosphorothioates: pins the direct* arm offset (+200 with PS, +203 without)
+    for tgt in ("tomm70", "extonly"):
+        cases.append(Case(tgt, extended=50, phospho=True))
     return cases
 
 
@@ -180,9 +183,18 @@ def run_case(page, case: Case, out: Path, screenshot: bool) -> dict:
             if not page.locator(f"#download{kind}").is_visible():
                 meta.setdefault("hidden_downloads", []).append(f"{method}.{kind}")
                 continue
-            with page.expect_download(timeout=30000) as d:
-                page.click(f"#download{kind}")
-            d.value.save_as(out / f"{method}.{kind}")
+            # A Shiny download URL is re-registered whenever its output re-renders; a click
+            # racing that returns the app's HTML home page instead of the file. Detect and retry.
+            dest = out / f"{method}.{kind}"
+            for attempt in range(4):
+                with page.expect_download(timeout=30000) as d:
+                    page.click(f"#download{kind}")
+                d.value.save_as(dest)
+                if not dest.read_bytes()[:15].lower().startswith((b"<!doctype html", b"<html")):
+                    break
+                page.wait_for_timeout(2000 * (attempt + 1))
+            else:
+                raise RuntimeError(f"download {dest.name} kept returning HTML")
     if screenshot:
         page.screenshot(path=str(out / "page.png"), full_page=True)
     (out / "case.json").write_text(json.dumps(meta, indent=2))
@@ -196,11 +208,16 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--force", action="store_true", help="recapture existing cases")
     ap.add_argument("--container", default="pcrtag-legacy")
+    ap.add_argument("--shard", default="0/1",
+                    help="i/N: run only cases with index %% N == i (use one legacy "
+                         "container per shard, each on its own --url/--container)")
     ap.add_argument("--no-restart", action="store_true",
                     help="reuse one R process (outputs then depend on run order!)")
     args = ap.parse_args()
 
     cases = [c for c in build_matrix() if args.only in c.id]
+    si, sn = (int(x) for x in args.shard.split("/"))
+    cases = [c for k, c in enumerate(cases) if k % sn == si]
     if args.limit:
         cases = cases[: args.limit]
     (GOLDEN).mkdir(parents=True, exist_ok=True)

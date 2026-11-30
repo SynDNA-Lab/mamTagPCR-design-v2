@@ -71,3 +71,71 @@ def to_csv(records: list[list[str]]) -> str:
     w.writerow(CSV_COLUMNS)
     w.writerows(records)
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# XLSX
+# ---------------------------------------------------------------------------
+
+FORWARD_SHEET_COLUMNS = ("Forward oligo - Suggested name", "Sequence", "Length")
+
+Sheet = tuple[str, tuple[str, ...], list[list[str | None]]]
+
+
+def _blank(rec: list[str]) -> list[str | None]:
+    """writexl writes NA as an empty cell; an empty string would be a text cell."""
+    return [v if v != "" else None for v in rec]
+
+
+def standard_sheets(d: Design, *, extended: bool = False) -> list[Sheet]:
+    """Sheets of the standard export (legacy ``confinedlist`` / ``extendedlist``).
+
+    Legacy quirk (``legacy_quirks``): the ``Forward oligo`` sheet reports M1's length
+    *including* the phosphorothioate ``*`` characters (app.R:3818-3828), i.e. 114 nt for
+    a 109-nt oligo with 5 bonds -- unlike the CSV, which excludes them.
+    """
+    n = 0 if d.request.legacy_quirks else d.request.ps
+    sheets: list[Sheet] = [
+        ("17 nt search space", CSV_COLUMNS, [_blank(r) for r in _m2_records(d.confined)]),
+    ]
+    if extended and d.extended:
+        sheets.append((
+            "Extended search space", CSV_COLUMNS,
+            [_blank(r) for r in _m2_records(d.extended, offset=len(d.confined))],
+        ))
+    sheets.append((
+        "Forward oligo", FORWARD_SHEET_COLUMNS,
+        [[f"M1_{d.request.genename}", d.m1, f"{len(d.m1) - n} nt"]],
+    ))
+    return sheets
+
+
+def seamless_sheets(d: Design) -> list[Sheet]:
+    """Seamless workbook: M2* + M3 on the first sheet, M1 + M4 on the second.
+
+    Legacy split the rows by regex on the name (``M2\\*_|M3_`` / ``M1_|M4``, app.R:4861),
+    which also catches a gene whose name merely contains ``M4``; here the split is by
+    oligo type.
+    """
+    recs = seamless_records(d)
+    reverse = [r for r in recs if r[0].startswith(("M2*_", "M3_"))]
+    forward = [r for r in recs if r[0].startswith("M1_") or r[0] == "M4"]
+    return [
+        ("17 nt search space", CSV_COLUMNS, [_blank(r) for r in reverse]),
+        ("Forward oligos", CSV_COLUMNS, [_blank(r) for r in forward]),
+    ]
+
+
+def to_xlsx(sheets: list[Sheet]) -> bytes:
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    wb.remove(wb.active)
+    for title, header, rows in sheets:
+        ws = wb.create_sheet(title)
+        ws.append(list(header))
+        for r in rows:
+            ws.append(r)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

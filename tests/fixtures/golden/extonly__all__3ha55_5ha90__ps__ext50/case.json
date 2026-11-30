@@ -1,0 +1,11 @@
+{
+  "case": {
+    "target": "extonly",
+    "variants": "all",
+    "threeha": 55,
+    "fiveha": 90,
+    "phospho": true,
+    "extended": 50
+  },
+  "id": "extonly__all__3ha55_5ha90__ps__ext50"
+}

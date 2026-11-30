@@ -1,0 +1,15 @@
+{
+ "id": "ENST00000284320",
+ "object_type": "Transcript",
+ "species": "homo_sapiens",
+ "display_name": "TOMM70-201",
+ "seq_region_name": "3",
+ "strand": -1,
+ "Parent": "ENSG00000154174",
+ "biotype": "protein_coding",
+ "Translation": {
+  "start": 100365564,
+  "end": 100400949,
+  "length": 608
+ }
+}

@@ -1,0 +1,11 @@
+{
+  "case": {
+    "target": "rand1",
+    "variants": "lbtttv",
+    "threeha": 55,
+    "fiveha": 90,
+    "phospho": true,
+    "extended": null
+  },
+  "id": "rand1__lbtttv__3ha55_5ha90__ps"
+}

@@ -7,7 +7,7 @@ strands the raw slice. That is the form that goes into the reverse oligo M2 as-i
 
 from __future__ import annotations
 
-from .pam import CONFINED, DC, DE, RC, Hit
+from .pam import CONFINED, DC, DE, RC, RE, Hit
 from .sequence import iupac_fits, reverse_complement
 
 SPACER_LEN = 20
@@ -33,8 +33,23 @@ def spacer(target: str, h: Hit, ext: int) -> str:
     return target[cs - 20 : cs]  # reverse, reverse*: target[cs-19 : cs]
 
 
-def rank(h: Hit, crrna: str) -> int:
+def stop_gap(h: Hit, spacer_len: int, ext: int) -> int:
+    """Nucleotides between the crRNA's far end and the STOP codon for a ``reverse*`` hit.
+
+    ``(ext - start) - (len(PAM) + len(spacer))``; the legacy sub-cases at app.R:3058-3557
+    are exactly this value taking 2, 1, 0, -1 ... -7 and below.
+    """
+    return (ext - h.start) - (h.width + spacer_len)
+
+
+def rank(h: Hit, crrna: str, ext: int) -> int:
     """Lower is better; > 5 means "not suggested" (starred in the table).
+
+    Three rules are visible in the ranking section (app.R:1452-1466); a fourth lives in
+    the legacy *HTML-rendering* code (app.R:3111-3557, ten near-identical branches that
+    each do ``oligorank[i] <- oligorank[i] + 1``) and is made explicit here:
+    a ``reverse*`` hit whose crRNA ends within 1 nt of the STOP codon, or overlaps it,
+    is penalised by 1 (the cleavage site is then too close to the insertion site).
 
     QUIRK reproduced from the legacy code (app.R:1452): ``dr[i]`` is still the
     placeholder string "dr" when the AAAA check runs, so only the spacer is ever
@@ -47,4 +62,6 @@ def rank(h: Hit, crrna: str) -> int:
         r += 3
     if h.strand == "reverse":
         r += 1  # cleavage site is always before the STOP codon in this case
+    if h.window == RE and stop_gap(h, len(crrna), ext) <= 1:
+        r += 1  # crRNA end at / overlapping the STOP codon (rule found in legacy display code)
     return r

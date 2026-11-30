@@ -1,0 +1,11 @@
+{
+  "case": {
+    "target": "rand1",
+    "variants": "all",
+    "threeha": 55,
+    "fiveha": 90,
+    "phospho": false,
+    "extended": null
+  },
+  "id": "rand1__all__3ha55_5ha90__nops"
+}

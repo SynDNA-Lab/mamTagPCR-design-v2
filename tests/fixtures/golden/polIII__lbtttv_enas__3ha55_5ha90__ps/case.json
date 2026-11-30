@@ -1,0 +1,11 @@
+{
+  "case": {
+    "target": "polIII",
+    "variants": "lbtttv_enas",
+    "threeha": 55,
+    "fiveha": 90,
+    "phospho": true,
+    "extended": null
+  },
+  "id": "polIII__lbtttv_enas__3ha55_5ha90__ps"
+}
