@@ -12,8 +12,11 @@ The design target is a **403 nt** window: 200 nt upstream + the 3 nt STOP codon 
 Several UI paths gate on `nchar(targetseq()) == 403` exactly (e.g. 4389).
 Input is cleaned with `toupper(gsub("\\s", "", ...))` (line 647).
 
-`ext` below is `rvei$data` = `input$inp_ext`, the extended search space size
-(default 17; the "extended" checkbox lets the user push into the 3'UTR).
+`ext` below is `rvei$data`: the extended search space size. **Default 50** (app.R:1108),
+replaced by `input$inp_ext` only when the user clicks "Apply extended search space"
+(1110-1112). The extended windows (`de`/`re`) are therefore *always computed* with
+ext=50 and merely hidden until applied. The confined (17-nt) results are the first
+`len(dc)+len(rc)` rows of the hit table; extended rows follow.
 
 ## PAM search windows — `appfunctions.R:26` `lookforpam()`
 
@@ -219,3 +222,16 @@ display code revcomps it back).
 Decide per defect (policy: fix where the papers are unambiguous, else ask) — but
 **first reproduce the legacy behaviour** so parity tests pin it, then change it
 deliberately with a changelog entry.
+
+14. **Stale global state / crash.** The `tycv` slot (1124-1146) has no final `else`:
+    with none of `LbCpf1_TYCV`/`impLbCas12a`/`LbCpf1_TTTV` ticked, `tycv <<-` is not
+    reassigned. In a **fresh R process** the compute then dies with
+    `object 'tycv' not found` (no table, no message to the user); in a long-running
+    process it silently reuses hits from the **previous compute of any session** and
+    slices the *current* target with the old positions. `enAsCas12a` alone triggers it.
+    New behaviour: an empty slot simply yields no hits. **Golden fixtures are captured
+    with a fresh R process per case** (`reference/capture.py` restarts the container),
+    because otherwise outputs depend on run order. The `enas`-only case is kept as a
+    deliberate legacy-failure fixture (`no_table: true`).
+15. Same `<<-` leakage affects `sortedallpam`, `csvoutputr`, `revreport` — shared across
+    all concurrent sessions of the deployed app.
