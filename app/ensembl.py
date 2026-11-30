@@ -22,8 +22,9 @@ SERVER = "https://rest.ensembl.org"
 FLANK = 200
 STOPS = {"TAA", "TAG", "TGA"}
 
-#: Stable transcript IDs: ENS + optional species code + T + 11 digits (+ .version).
-_ID = re.compile(r"^(ENS[A-Z]{0,6}T\d{11})(?:\.\d+)?$")
+#: Stable transcript IDs: ENS + optional species code + T + 11 digits, or FlyBase's
+#: FBtr + 7 digits (``Drosophila melanogaster``); optionally followed by ``.version``.
+_ID = re.compile(r"^(ENS[A-Z]{0,6}T\d{11}|FBTR\d{7})(?:\.\d+)?$", re.IGNORECASE)
 _TX_NAME = re.compile(r"^(.+)-\d{3}$")
 
 
@@ -67,13 +68,14 @@ def normalize_id(raw: str) -> str:
     Mirrors app.R:273-276 / 361-364, but with a real pattern instead of the legacy
     ``grepl("*T[0-9]{11}")`` + prefix-table lookup.
     """
-    cleaned = re.sub(r"\s", "", raw).upper()
-    m = _ID.match(cleaned)
+    cleaned = re.sub(r"\s", "", raw)
+    m = _ID.match(cleaned.upper())
     if not m:
         raise InvalidTranscriptId(
             "Please provide a valid Ensembl transcript ID (e.g. ENST00000284320)."
         )
-    return m.group(1)
+    tid = m.group(1)
+    return "FBtr" + tid[4:] if tid.startswith("FBTR") else tid
 
 
 class Client:

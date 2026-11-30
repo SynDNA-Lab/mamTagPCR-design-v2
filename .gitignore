@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 pipeline/cache/
 .pytest_cache/
+data/flanks/*
+!data/flanks/.gitkeep

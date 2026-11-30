@@ -151,3 +151,57 @@ def test_target_without_a_stop_codon_warns_but_still_designs(client):
     d = client.post("/api/design", json={**BODY, "target": bad}).json()
     assert d["warnings"] and "CCC" in d["warnings"][0]
     assert client.post("/api/design", json=BODY).json()["warnings"] == []
+
+
+# --- offline fallback ------------------------------------------------------------------------
+
+
+@pytest.fixture
+def bundled(tmp_path):
+    from app import localdb
+    from tests.test_ensembl import TOMM70_SEQ
+    localdb.write_table(tmp_path, slug="homo_sapiens", label="Human", assembly="GRCh38",
+                        release="116", records={"ENST00000284320": ("TOMM70", TOMM70_SEQ)})
+    return localdb.LocalDB.load(tmp_path)
+
+
+def _down(_request):
+    return httpx.Response(503)
+
+
+def test_failover_serves_the_bundled_table_and_says_so(bundled):
+    with TestClient(create_app(Settings(), _ensembl(_down), bundled)) as c:
+        t = c.get("/api/target/ENST00000284320.5").json()
+    assert t["source"] == "bundled" and t["release"] == "116" and t["gene_name"] == "TOMM70"
+    assert "unreachable" in t["note"] and "116" in t["note"]
+
+
+def test_bundled_and_live_windows_are_interchangeable(bundled):
+    with TestClient(create_app(Settings(), _ensembl(), bundled)) as c:
+        live = c.get("/api/target/ENST00000284320").json()
+        off = c.get("/api/target/ENST00000284320?source=bundled").json()
+    assert live["source"] == "ensembl" and live["note"] is None
+    assert off["source"] == "bundled" and off["sequence"] == live["sequence"]
+
+
+def test_failover_for_an_id_that_is_not_bundled_is_a_clear_error(bundled):
+    with TestClient(create_app(Settings(), _ensembl(_down), bundled)) as c:
+        r = c.get("/api/target/ENST00000000999")
+    assert r.status_code == 503 and "not in the bundled" in r.json()["detail"]
+
+
+def test_forcing_ensembl_never_falls_back(bundled):
+    with TestClient(create_app(Settings(), _ensembl(_down), bundled)) as c:
+        assert c.get("/api/target/ENST00000284320?source=ensembl").status_code == 503
+
+
+def test_unknown_id_on_a_healthy_ensembl_is_404_not_a_fallback(bundled):
+    with TestClient(create_app(Settings(), _ensembl(), bundled)) as c:
+        assert c.get("/api/target/ENST00000000999").status_code == 404
+
+
+def test_config_lists_the_bundled_species(bundled):
+    with TestClient(create_app(Settings(), _ensembl(), bundled)) as c:
+        sp = c.get("/api/config").json()["offline_species"]
+    assert sp == [{"slug": "homo_sapiens", "label": "Human", "assembly": "GRCh38",
+                   "release": "116", "transcripts": 1}]

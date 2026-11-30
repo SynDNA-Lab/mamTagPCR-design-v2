@@ -1,0 +1,35 @@
+# Species with a bundled stop-codon flank table (the offline fallback for Ensembl REST).
+# Adding a species is one block here plus `make flanks`; nothing else changes.
+#
+# `release` pins the Ensembl release the tables are built from; it is shown in every result
+# served from them. File names are discovered from the FTP directory listing, because they
+# differ per species (single primary-assembly FASTA vs one file per chromosome, odd GTF
+# version suffixes).
+
+release = 116
+ftp = "https://ftp.ensembl.org/pub"
+
+[[species]]
+slug = "homo_sapiens"        # Ensembl REST / FTP name
+label = "Human"
+assembly = "GRCh38"
+
+[[species]]
+slug = "mus_musculus"
+label = "Mouse"
+assembly = "GRCm39"
+
+[[species]]
+slug = "rattus_norvegicus"
+label = "Rat"
+assembly = "GRCr8"
+
+[[species]]
+slug = "danio_rerio"
+label = "Zebrafish"
+assembly = "GRCz11"
+
+[[species]]
+slug = "drosophila_melanogaster"
+label = "Fruit fly"
+assembly = "BDGP6.54"

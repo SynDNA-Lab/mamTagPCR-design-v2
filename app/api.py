@@ -19,6 +19,7 @@ from . import ensembl, export
 from .annotate import annotate
 from .design import Design, Request as DesignRequest
 from .design import Row, design
+from .localdb import LocalDB
 from .pam import DEFAULT_EXT
 from .sequence import SequenceError
 from .variants import load as load_variants
@@ -122,24 +123,50 @@ def config(request: Request) -> dict:
         "variants": list(v.variants),
         "defaults": list(v.defaults),
         "limits": {"arm": MAX_ARM, "ext": MAX_EXT, "ps": MAX_PS, "default_ext": DEFAULT_EXT},
+        "offline_species": request.app.state.local.species(),
         "ga_measurement_id": request.app.state.settings.ga_measurement_id,
     }
 
 
 @router.get("/target/{transcript_id}")
-def target(transcript_id: str, request: Request) -> dict:
+def target(transcript_id: str, request: Request,
+           source: Literal["auto", "ensembl", "bundled"] = "auto") -> dict:
+    """The 403-nt window around a transcript's STOP codon.
+
+    ``auto`` asks Ensembl REST and, only when the service is unreachable, falls back to the
+    bundled table. The answer always names its source and Ensembl release, so a design is
+    never silently based on a different annotation than the one the user expects.
+    """
     client: ensembl.Client = request.app.state.ensembl
+    local: LocalDB = request.app.state.local
+    note = None
     try:
-        t = client.target(transcript_id)
+        if source == "bundled":
+            t = local.target(transcript_id)
+        else:
+            try:
+                t = client.target(transcript_id)
+            except ensembl.EnsemblUnavailable:
+                if source == "ensembl":
+                    raise
+                try:
+                    t = local.target(transcript_id)
+                except ensembl.TranscriptNotFound:
+                    raise HTTPException(
+                        503, "Ensembl REST is unreachable and this ID is not in the bundled "
+                             "offline table (human, mouse, rat, zebrafish, fruit fly).") from None
+                note = ("Ensembl REST is unreachable right now; this sequence comes from the "
+                        f"bundled table (Ensembl release {t.release}).")
     except ensembl.InvalidTranscriptId as e:
         raise HTTPException(400, str(e)) from e
     except ensembl.TranscriptNotFound as e:
-        raise HTTPException(404, "Provided transcript ID was not found.") from e
+        raise HTTPException(404, str(e) if source == "bundled"
+                            else "Provided transcript ID was not found.") from e
     except (ensembl.NonCoding, ensembl.UnsuitableStop) as e:
         raise HTTPException(422, str(e)) from e
     except ensembl.EnsemblUnavailable as e:
         raise HTTPException(503, "Ensembl is not reachable right now.") from e
-    return asdict(t)
+    return {**asdict(t), "note": note}
 
 
 @router.post("/design")

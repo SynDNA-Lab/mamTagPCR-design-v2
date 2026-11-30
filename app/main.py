@@ -19,6 +19,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from . import ensembl
 from .api import router
+from .localdb import LocalDB
 from .sequence import SequenceError
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,11 +38,14 @@ class Settings:
         return cls(ga_measurement_id=os.environ.get("PCRTAG_GA_MEASUREMENT_ID") or None)
 
 
-def create_app(settings: Settings | None = None, client: ensembl.Client | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, client: ensembl.Client | None = None,
+               local: LocalDB | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.settings = settings or Settings.from_env()
         app.state.ensembl = client or ensembl.Client()
+        app.state.local = local if local is not None else LocalDB.load()
+        log.info("bundled offline tables: %s", app.state.local.species() or "none")
         app.state.templates = Environment(
             loader=FileSystemLoader(STATIC), autoescape=select_autoescape(["html"])
         )
