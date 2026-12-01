@@ -38,6 +38,7 @@ Legacy line numbers refer to `app.R` unless noted; details in `SPEC-legacy.md`.
 | 22 | A 3'-arm running past the 403-nt window (extended-space sites, arm ≥ ~100-150 nt) aborts the whole result with an out-of-bounds error and no message | affected sites are returned as `skipped` with the available room; the others are shown | **fixed** |
 | 23 | Nothing checks that positions 201-203 are a STOP codon (725-731 check length and alphabet only) | the API returns a non-blocking warning | **fixed** |
 | 24 | Template list PDF: page-2 header shifted one column left; "S-Tag" vs "S-tag"; no source in the repository | regenerated from `templates.json` (`make template-list`), guarded by `tests/test_template_list.py` | **fixed** |
+| 24 | Template list PDF: page-2 header shifted one column left; "S-Tag" vs "S-tag"; no source in the repository | regenerated from `templates.json` (`make template-list`), guarded by `tests/test_template_list.py` | **fixed** |
 | 18 | Reproduction environment | legacy deployed on R 4.4.2 / Bioc 3.20 | oracle image uses Ubuntu apt R 4.3.3 / Biostrings 2.70 (CRAN is firewalled in the build sandbox) | note |
 
 ## Awaiting the lab
