@@ -69,7 +69,17 @@ Copy the contents of `static/` to the web root of any web server. Two deployment
 | **Ensembl only** | ~5 MB | from `rest.ensembl.org` (a lookup is two calls) | any static server |
 | **With offline tables** | ~73 MB | bundled table when it is the current Ensembl release (no network), Ensembl otherwise, bundled table again when Ensembl is down | a server that honours **HTTP Range** on `flanks/` |
 
-For the second, run `make flanks` first (it writes `static/flanks/`), then deploy. With nginx use
+In the second, **which source answers first** is a site setting, `transcript_source` in `static/config.json`:
+
+| value | behaviour | cost per lookup |
+|---|---|---|
+| `"auto"` (default) | a bundled table that is the *current* Ensembl release answers; Ensembl is asked only for ids that are not bundled or when its release is newer; the table also covers an outage | ~65 ms, two range requests, no REST lookup |
+| `"ensembl-first"` | Ensembl is the authority: REST first, the bundled table only when Ensembl cannot be reached (an answer from Ensembl, even "not found", is never overridden) | two sequential REST calls: 0.1-1.7 s from a fast link, several seconds on a slow one |
+
+Either way the retrieval line names the source and the Ensembl release. An unknown value falls back to
+`"auto"` with a console warning. To drop the offline tables entirely, simply do not deploy `flanks/`.
+
+For the second deployment, run `make flanks` first (it writes `static/flanks/`), then deploy. With nginx use
 `deploy/nginx-static.conf` — it documents the one trap that matters:
 
 > **gzip and byte ranges do not mix.** nginx cannot serve a range of a response it compresses on the
@@ -102,7 +112,7 @@ not the server. Add that to the privacy text. The bundled tables cover the five 
 ## Analytics
 
 Off by default. Nothing is loaded and no cookie is set unless `config.json` (next to `index.html`)
-contains a GA4 measurement id: `{ "ga_measurement_id": "G-XXXXXXXXXX" }`. The event hooks are
+contains a GA4 measurement id, e.g. `{ "ga_measurement_id": "G-XXXXXXXXXX" }` (the file also holds `transcript_source`, above). The event hooks are
 `data-track` attributes in the page and are inert otherwise. If you enable it, the consent banner and
 privacy text must match, and a Content-Security-Policy needs `www.googletagmanager.com` (see the
 comments in `deploy/nginx-static.conf`).

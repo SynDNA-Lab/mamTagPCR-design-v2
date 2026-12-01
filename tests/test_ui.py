@@ -362,3 +362,63 @@ def test_retrieved_transcript_links_to_ensembl_and_the_dead_help_link_is_gone(pa
     page.click("#btn-ens")
     page.wait_for_selector("#ens-feedback a")
     assert page.get_attribute("#ens-feedback a", "href") == "https://www.ensembl.org/id/ENST00000284320"
+
+
+# --- config.json: transcript_source --------------------------------------------------------------------
+
+
+def _site_with_config(tmp_path, cfg):
+    site = _site(tmp_path, with_flanks=True)
+    (site / "config.json").write_text(json.dumps(cfg))
+    return _serve(site)
+
+
+def test_ensembl_first_asks_ensembl_and_makes_no_range_request(browser, tmp_path):
+    srv, base = _site_with_config(tmp_path, {"transcript_source": "ensembl-first"})
+    try:
+        pg = _new_page(browser, base)
+        pg.goto(base + "#tool")
+        pg.wait_for_selector("#variants input", state="attached")
+        RangeHandler.requests.clear()
+        pg.fill("#inp-ensembl", "ENST00000284320")
+        pg.click("#btn-ens")
+        pg.wait_for_function("document.querySelector('#ens-feedback').innerText.includes('Ensembl REST')")
+        assert any(p.startswith("/lookup/id/ENST00000284320") for p in pg.ensembl), pg.ensembl
+        assert not [p for p, r in RangeHandler.requests if r and "/flanks/" in p]
+        assert pg.input_value("#genename") == "TOMM70" and not pg.problems
+    finally:
+        srv.shutdown()
+
+
+def test_ensembl_first_falls_back_to_the_bundled_table_when_ensembl_is_blocked(browser, tmp_path):
+    srv, base = _site_with_config(tmp_path, {"transcript_source": "ensembl-first"})
+    try:
+        pg = _new_page(browser, base)
+        pg.route("https://rest.ensembl.org/**", lambda route, req: route.abort())  # unreachable, as behind a firewall
+        pg.goto(base + "#tool")
+        pg.wait_for_selector("#variants input", state="attached")
+        pg.fill("#inp-ensembl", "ENST00000284320")
+        pg.click("#btn-ens")
+        pg.wait_for_function("document.querySelector('#ens-feedback').innerText.includes('unreachable')", timeout=20000)
+        text = pg.inner_text("#ens-feedback")
+        assert "bundled table" in text and f"release {BUNDLED_RELEASE}" in text
+        pg.wait_for_selector("#m2-table tbody tr")
+    finally:
+        srv.shutdown()
+
+
+def test_an_unknown_transcript_source_behaves_like_auto(browser, tmp_path):
+    srv, base = _site_with_config(tmp_path, {"transcript_source": "bundled-only"})
+    try:
+        pg = _new_page(browser, base)
+        warnings = []
+        pg.on("console", lambda m: warnings.append(m.text) if m.type == "warning" else None)
+        pg.goto(base + "#tool")
+        pg.wait_for_selector("#variants input", state="attached")
+        pg.fill("#inp-ensembl", "ENST00000284320")
+        pg.click("#btn-ens")
+        pg.wait_for_function("document.querySelector('#ens-feedback').innerText.includes('bundled table')")
+        assert not [p for p in pg.ensembl if p.startswith("/lookup")]
+        assert any("transcript_source" in w for w in warnings), warnings
+    finally:
+        srv.shutdown()

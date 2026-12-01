@@ -9,7 +9,7 @@ import { loadData } from './core/data.js';
 import { EnsemblClient } from './core/ensembl.js';
 import { Flanks } from './core/flanks.js';
 import { DEFAULT_EXT } from './core/pam.js';
-import { lookupTarget } from './core/target.js';
+import { SOURCES, lookupTarget } from './core/target.js';
 
 (() => {
   'use strict';
@@ -73,7 +73,7 @@ import { lookupTarget } from './core/target.js';
   window.addEventListener('hashchange', () => { showTab(); window.scrollTo(0, 0); });
 
   /* ---------------------------------------------------------------- state */
-  const state = { nameTouched: false, config: null, data: null, target: '', row: null, design: null, timer: null, templates: false, flanksReady: null };
+  const state = { nameTouched: false, config: null, data: null, target: '', row: null, design: null, timer: null, templates: false, flanksReady: null, siteReady: null, transcriptSource: 'auto' };
 
   const cleanSeq = (s) => s.replace(/\s+/g, '').toUpperCase();
   function targetProblem(s) {
@@ -106,11 +106,16 @@ import { lookupTarget } from './core/target.js';
     };
   }
 
-  /** Optional site settings (config.json next to index.html). Analytics stay off unless a GA
-   *  measurement id is set there: nothing is loaded and no cookie is set otherwise. */
+  /** Optional site settings (config.json next to index.html):
+   *  - ga_measurement_id: analytics stay off unless set; nothing is loaded and no cookie is set otherwise.
+   *  - transcript_source: "auto" (default: a current bundled table answers without a REST lookup) or
+   *    "ensembl-first" (ask Ensembl first, use the bundled table only when Ensembl is unreachable). */
   async function applySiteConfig() {
     let cfg = {};
     try { const r = await fetch('config.json'); if (r.ok) cfg = await r.json(); } catch (_) { /* no config: defaults */ }
+    const src = cfg.transcript_source ?? 'auto';
+    if (src === 'auto' || src === 'ensembl-first') state.transcriptSource = src;
+    else console.warn(`config.json: unknown transcript_source ${JSON.stringify(src)} (use ${SOURCES.slice(0, 2).join(' or ')}); using "auto"`);
     const id = cfg.ga_measurement_id;
     if (typeof id === 'string' && /^G-[A-Z0-9]+$/.test(id)) {
       document.head.append(h('script', { async: true, src: 'https://www.googletagmanager.com/gtag/js?id=' + id }));
@@ -179,8 +184,8 @@ import { lookupTarget } from './core/target.js';
     }
     const btn = $('#btn-ens'); btn.disabled = true; fb.textContent = 'Retrieving sequence…';
     try {
-      await state.flanksReady; // the 5 KB index; resolves immediately once loaded
-      const t = await lookupTarget(id, { ensembl, flanks });
+      await Promise.all([state.flanksReady, state.siteReady]); // the 5 KB index and config.json; instant once loaded
+      const t = await lookupTarget(id, { ensembl, flanks, source: state.transcriptSource });
       $('#inp-target').value = t.sequence;
       $('#target-feedback').textContent = '';
       const where = t.source === 'ensembl' ? 'Ensembl REST' : 'bundled table';
@@ -502,7 +507,7 @@ import { lookupTarget } from './core/target.js';
       $('#busy').textContent = 'The data tables could not be loaded: ' + e.message;
       return;
     }
-    applySiteConfig();
+    state.siteReady = applySiteConfig();
     state.flanksReady = flanks.init().then((ok) => { // bundled tables are optional; loaded in the background
       if (!ok) $('#offline-note').textContent = 'The bundled offline tables are not installed: transcripts are retrieved from Ensembl only.';
     });

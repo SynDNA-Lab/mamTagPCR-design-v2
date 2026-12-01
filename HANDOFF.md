@@ -100,6 +100,12 @@ so no CORS preflight; `Retry-After` is unreadable from JS, so 429 back-off is a 
 are enabled via `static/config.json` instead of an environment variable. Scripted use moves from HTTP to
 `node tools/design.mjs`.
 
+**Transcript source setting.** `static/config.json` has `transcript_source`: `"auto"` (default,
+bundled table first when it is the current Ensembl release) or `"ensembl-first"` (REST first, bundled table
+only on an outage; implemented in `core/target.js` by skipping the bundled-first branch, reusing the
+existing outage fallback). The config promise is awaited before a lookup, so the first lookup cannot
+race the setting.
+
 ## Next steps
 
 1. **Awaiting the lab** — #1 `direct*` arm start (+200 in use) and #12 `MCCC`; evidence in `BUGFIX-LOG.md`.

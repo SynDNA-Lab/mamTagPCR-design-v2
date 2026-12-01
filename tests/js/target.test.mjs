@@ -87,3 +87,49 @@ test('the suggested name is always safe for oligo and file names', async () => {
   assert.equal(t.gene_name, 'su(w[a])');
   assert.equal(t.suggested_name, 'su_w_a');
 });
+
+// ---- 'ensembl-first': Ensembl is the authority, the bundled table only covers an outage ----------
+
+test('ensembl-first asks REST even when the bundled table is current, and reads no flank ranges', async () => {
+  const w = await world({ release: 116 });
+  w.flanks.reads.length = 0;
+  const t = await lookupTarget('ENST00000284320', { ...w, source: 'ensembl-first' });
+  assert.deepEqual([t.source, t.release, t.note, t.gene_name], ['ensembl', '116', null, 'TOMM70']);
+  assert.ok(restLookups(w).some((p) => p.startsWith('/lookup/id/ENST00000284320')));
+  assert.deepEqual(w.flanks.reads, []);
+});
+
+test('ensembl-first falls back to the table on an outage, with the note and without a second REST attempt', async () => {
+  const w = await world({ down: true });
+  const t = await lookupTarget('ENST00000284320', { ...w, source: 'ensembl-first' });
+  assert.deepEqual([t.source, t.release, t.gene_name], ['bundled', '116', 'TOMM70']);
+  assert.match(t.note, /unreachable/);
+  assert.equal(w.fetchFn.paths().filter((p) => p.startsWith('/lookup')).length, 1); // one attempt (retries: 1), then the table
+});
+
+test('ensembl-first: an id that is not bundled during an outage is unavailable, and says why', async () => {
+  const w = await world({ down: true });
+  await assert.rejects(lookupTarget('ENST00000000999', { ...w, source: 'ensembl-first' }), (e) => e.kind === 'unavailable' && /not in the bundled/.test(e.message));
+});
+
+test('ensembl-first never overrides an answer Ensembl gave: not found, invalid and non-coding stay errors', async () => {
+  const w = await world();
+  // a transcript that IS bundled but that Ensembl no longer knows: Ensembl wins, the stale table is not used
+  const gone = await world({ handler: () => json({ error: 'not found' }, 400) });
+  await assert.rejects(lookupTarget('ENST00000284320', { ...gone, source: 'ensembl-first' }), (e) => e.kind === 'not_found');
+  await assert.rejects(lookupTarget('TOMM70', { ...w, source: 'ensembl-first' }), (e) => e.kind === 'invalid');
+  const nc = await world({ handler: () => json({ id: 'x', object_type: 'Transcript', species: 'homo_sapiens', strand: 1, seq_region_name: '1' }) });
+  await assert.rejects(lookupTarget('ENST00000284320', { ...nc, source: 'ensembl-first' }), (e) => e.kind === 'non_coding');
+});
+
+test('ensembl-first without bundled tables is plain Ensembl-only', async () => {
+  const w = await world({ flanks: false });
+  assert.equal((await lookupTarget('ENST00000284320', { ...w, source: 'ensembl-first' })).source, 'ensembl');
+  const down = await world({ flanks: false, down: true });
+  await assert.rejects(lookupTarget('ENST00000284320', { ...down, source: 'ensembl-first' }), (e) => e.kind === 'unavailable');
+});
+
+test('the default stays bundled-first', async () => {
+  const w = await world({ release: 116 });
+  assert.equal((await lookupTarget('ENST00000284320', w)).source, 'bundled');
+});

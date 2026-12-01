@@ -4,7 +4,9 @@
 //            service (no REST lookup; windows verified identical to REST); otherwise Ensembl, falling
 //            back to the bundled table only when Ensembl is unreachable. A newer live release wins,
 //            so freshness is automatic.
-//   ensembl / bundled   force one side.
+//   ensembl-first  Ensembl is the authority: ask REST first and use the bundled table only when Ensembl
+//            cannot be reached (an answer from Ensembl, including "not found", is never overridden).
+//   ensembl / bundled   force one side (no fallback).
 //
 // Every answer names its source and release, so a design is never silently based on a different
 // annotation than the one the user expects.
@@ -20,6 +22,8 @@ export class TargetError extends Error {
 
 const UNBUNDLED = 'Ensembl REST is unreachable and this ID is not in the bundled offline table (human, mouse, rat, zebrafish, fruit fly).';
 const outage = (release) => `Ensembl REST is unreachable right now; this sequence comes from the bundled table (Ensembl release ${release}).`;
+
+export const SOURCES = ['auto', 'ensembl-first', 'ensembl', 'bundled'];
 
 export async function lookupTarget(rawId, { ensembl, flanks = null, source = 'auto' } = {}) {
   const haveFlanks = !!(flanks && flanks.available);
@@ -39,7 +43,7 @@ export async function lookupTarget(rawId, { ensembl, flanks = null, source = 'au
     if (source === 'bundled') {
       if (!haveFlanks) throw new TranscriptNotFound('No bundled tables are installed.');
       t = await flanks.target(rawId);
-    } else if (source === 'auto' && haveFlanks) {
+    } else if (source === 'auto' && haveFlanks) { // 'ensembl-first' skips this branch: REST first
       const hit = await flanks.lookup(rawId); // null when the id is not in the table
       if (!hit) t = await viaEnsembl();
       else {
