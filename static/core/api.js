@@ -2,6 +2,7 @@
 // legacy form's limits, the JSON shape of a design, and the CSV/XLSX downloads. A download re-runs
 // the same pure design, so it can never disagree with what is on screen.
 import { annotate } from './annotate.js';
+import { m1Segments, m2Segments, m2starSegments, m3Segments, m4Segments } from './segments.js';
 import { DEFAULT_EXT } from './pam.js';
 import { design, crrnaColumn, csvStrand } from './design.js';
 import * as exporter from './export.js';
@@ -51,11 +52,12 @@ export function toRequest(body, data) {
 
 function rowJson(d, r, rank) {
   const a = annotate(d, r);
+  const segments = m2Segments(r.sequence, r.spacer.length, r.attribution.dr.length);
   return {
     rank, starred: r.penalty > 5, penalty: r.penalty, name: r.attribution.sugname,
     sequence: r.sequence, length: r.length, crrna: crrnaColumn(r), cpf: r.attribution.cpfname,
     pam: r.hit.pam, strand: csvStrand(r), window: r.hit.strand, slot: r.hit.slot,
-    direct_repeat: r.attribution.dr, spacer: r.spacer,
+    direct_repeat: r.attribution.dr, spacer: r.spacer, segments,
     annotation: { segments: a.segments, cut_pam_strand: a.cut_pam_strand, cut_other_strand: a.cut_other_strand, view: a.view },
   };
 }
@@ -70,17 +72,22 @@ export function serialise(d) {
   const records = exporter.seamlessRecords(d);
   const m2star = records.filter((r) => r[0].startsWith('M2*'));
   if (m2star.length !== confined.length) throw new Error('seamless M2* rows must parallel the confined rows');
+  const ps = req.phospho ? req.nPs : 0;
   const seamlessM2 = confined.map((row, i) => ({
     ...row, name: m2star[i][0], sequence: m2star[i][1], length: parseInt(m2star[i][2], 10),
+    segments: m2starSegments(m2star[i][1], row.spacer.length, row.direct_repeat.length, ps),
   }));
-  const ps = req.phospho ? req.nPs : 0;
+  // M1, M3 and M4 of the seamless set, each with its coloured parts
+  const fixedSegments = (name, seq) => (name.startsWith('M1_') ? m1Segments(seq) : name.startsWith('M3_') ? m3Segments(seq) : m4Segments(seq));
+  const seamlessFixed = records.filter((r) => r[0] && !r[0].startsWith('M2*'))
+    .map((r) => ({ name: r[0], sequence: r[1], length: parseInt(r[2], 10), segments: fixedSegments(r[0], r[1]) }));
   return {
     genename: req.genename,
-    m1: { name: `M1_${req.genename}`, sequence: d.m1, length: d.m1.length - ps },
+    m1: { name: `M1_${req.genename}`, sequence: d.m1, length: d.m1.length - ps, segments: m1Segments(d.m1) },
     confined,
     extended: d.extended.map((r, i) => rowJson(d, r, i + 1 + n)),
     skipped: d.skipped.map((s) => ({ strand: s.hit.strand, pam: s.hit.pam, slot: s.hit.slot, available: s.available })),
-    seamless: records, seamless_m2: seamlessM2, warnings: d.warnings, target: req.target,
+    seamless: records, seamless_m2: seamlessM2, seamless_fixed: seamlessFixed, warnings: d.warnings, target: req.target,
   };
 }
 

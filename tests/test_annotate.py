@@ -59,11 +59,15 @@ def test_cleavage_is_measured_from_the_pam_proximal_edge():
             assert (a["cut_pam_strand"], a["cut_other_strand"]) == (pam["start"] - 18, pam["start"] - 23)
 
 
-def test_view_covers_stop_and_all_drawn_segments():
-    for row in _rows(core().design(_body("tomm70"))):
+def test_view_covers_both_homology_arms_and_the_legacy_window():
+    """The 5' arm used to be excluded, so the 90-nt arm was never in view."""
+    d = core().design(_body("tomm70", ext=50))
+    for row in _rows(d):
         a = row["annotation"]
         lo, hi = a["view"]
-        assert lo <= 200 and hi >= 203
-        for s in a["segments"]:
-            if s["kind"] != "homology5":
-                assert lo <= s["start"] and s["end"] <= hi
+        assert lo <= 173 and hi >= 230  # the legacy 57-nt window: 27 nt either side of the stop codon
+        for s in a["segments"]:  # every segment, homology5 included
+            assert lo <= s["start"] and s["end"] <= hi, (row["name"], s)
+        assert lo <= 200 - 90 - 0  # the full 5' arm
+    for row in d["extended"]:
+        assert row["annotation"]["view"][1] >= 203 + 50  # reaches the end of the extension (clamped to 403)

@@ -5,6 +5,9 @@ import * as oligos from './oligos.js';
 import { DC, DE, RC } from './pam.js';
 
 export const STOP = [200, 203];
+// The legacy search-space window (aroundstop, appfunctions.R:20): 10 nt flank + 17 + STOP + 17 + 10 nt.
+export const LEGACY_VIEW = [200 - 27, 203 + 27];
+export const VIEW_MARGIN = 10;
 // Cas12a makes a staggered cut distal to the PAM: after nt 18 on the PAM-containing strand and
 // after nt 23 on the complementary strand.
 export const CUT_PAM_STRAND = 18;
@@ -39,8 +42,12 @@ export function annotate(d, row) {
     { kind: 'homology3', start: a3, end: a3 + req.threeHa, strand: '+' },
     pam, sp,
   ];
-  const drawn = segments.filter((s) => s.kind !== 'homology5');
-  const lo = Math.max(0, Math.min(...drawn.map((s) => s.start)) - 10);
-  const hi = Math.min(403, Math.max(...drawn.map((s) => s.end)) + 10);
-  return { segments, cut_pam_strand: cutA, cut_other_strand: cutB, view: [Math.min(lo, 200 - 10), Math.max(hi, 203 + 10)] };
+  // The window to draw: the legacy 57 nt (extended rows: up to the end of the extension), widened to
+  // hold BOTH homology arms, the PAM and the target, plus a margin. The 5' arm used to be left out, so
+  // the 90-nt arm was never in view.
+  const confined = row.hit.window === DC || row.hit.window === RC;
+  const reach = confined ? LEGACY_VIEW[1] : Math.max(LEGACY_VIEW[1], 203 + req.ext);
+  const lo = Math.max(0, Math.min(LEGACY_VIEW[0], ...segments.map((s) => s.start)) - VIEW_MARGIN);
+  const hi = Math.min(403, Math.max(reach, ...segments.map((s) => s.end)) + VIEW_MARGIN);
+  return { segments, cut_pam_strand: cutA, cut_other_strand: cutB, view: [lo, hi] };
 }

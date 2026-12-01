@@ -110,6 +110,19 @@ race the setting.
 (`make template-list`); guarded by `tests/test_template_list.py`. The legacy PDF was LaTeX with no source
 anywhere and a misaligned page-2 header (BUGFIX-LOG D24).
 
+**Colouring and annotations (legacy parity).** Oligo parts are typed segments (`core/segments.js`: M1, M2,
+M2*, M3, M4, tiled exactly over the string incl. phosphorothioate `*`; JSON fields `segments`, `m1.segments`,
+`seamless_fixed`) that the page colours with the legacy palette (`--c-*` tokens), with a colour key line above
+each table. STEP 1 shows the legacy 57-nt window (10 + 17 + STOP + 17 + 10) with the +/-17 nt PAM window in
+teal on both strands (the legacy app coloured the downstream 17 nt only on the reverse strand; the schema
+`searchspace_c.png` shows both, so that inconsistency is not reproduced); the extended search space is shown in
+violet-red with `searchspace_e.png`. The selected-oligo diagram is a sticky bottom panel built from character
+rows on a 1ch CSS grid (bars for the 5'/3' arm, arrow rows, strands) so nothing can be clipped: the previous
+version drew the cut arrows with absolutely positioned pseudo-elements inside an `overflow:auto` box, which
+clipped them, and its window excluded the 5' arm (`annotate.view` now includes both arms). The legacy stagger
+is reproduced: gap in the bottom strand at the left cut, in the top strand after the right cut, overhang
+underlined, ▼ top-left / ▲ bottom-right.
+
 ## Next steps
 
 1. **Awaiting the lab** — #1 `direct*` arm start (+200 in use) and #12 `MCCC`; evidence in `BUGFIX-LOG.md`.

@@ -111,12 +111,12 @@ def page(browser, server):
     return pg
 
 
-def test_example_designs_oligos_and_draws_the_duplex(page):
+def test_example_designs_oligos_and_draws_the_diagram(page):
     page.click("#btn-example")
     page.wait_for_selector("#m2-table tbody tr")
     assert page.locator("#m2-table tbody tr").count() == 19
-    assert page.locator("#duplex .t-pam").count() == 4 and page.locator("#duplex .t-spacer").count() == 20
-    assert page.locator("#duplex .cut-top").count() == 1 and page.locator("#duplex .cut-bot").count() == 1
+    assert page.locator("#duplex .o-pam").count() == 4 and page.locator("#duplex .o-target").count() >= 18
+    assert page.locator("#duplex .darr").count() == 2  # one cut arrow per strand
     page.click("#m2-table tbody tr:nth-child(3)")
     assert page.get_attribute("#m2-table tbody tr:nth-child(3)", "aria-selected") == "true"
     assert not page.problems
@@ -282,14 +282,195 @@ def test_duplex_stays_visible_in_seamless_and_m2star_rows_select_it(page):
     page.wait_for_selector("#m2-table tbody tr")
     page.check("input[name=method][value=seamless]")
     page.wait_for_selector("#seamless-m2 tbody tr.pick")
-    assert page.is_visible("#duplex-panel") and page.locator("#duplex .t-pam").count() == 4
+    assert page.is_visible("#duplex-panel") and page.locator("#duplex .o-pam").count() == 4
     assert "M3" in page.inner_text("#k-arm") and not page.is_visible("#ext-controls")
-    assert page.locator("#duplex .t-h3").count() > 0  # the 3'-arm is coloured
+    assert "(M3)" in page.inner_text(".dbar-homology3")  # the 3'-arm bar is labelled with the oligo that carries it
     page.click("#seamless-m2 tbody tr:nth-child(3)")
     assert page.get_attribute("#seamless-m2 tbody tr:nth-child(3)", "aria-selected") == "true"
-    assert page.inner_text("#duplex-caption").startswith("M2*_")
+    assert page.inner_text("#so-name").startswith("M2*_")
     page.check("input[name=method][value=fueller]")
     assert "M2" in page.inner_text("#k-arm") and "M3" not in page.inner_text("#k-arm")
+
+
+# --- STEP 1 / extended search space (legacy layout) --------------------------------------------------
+
+
+def _letters(page, selector):
+    return "".join(page.locator(selector).all_inner_texts()).replace("\n", "")
+
+
+def test_search_space_is_57_nt_with_17_plus_17_in_teal_on_both_strands(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#searchspace-seq .ssline")
+    lines = page.locator("#searchspace-seq .ssline")
+    assert lines.count() == 2
+    for i, label in enumerate((" - direct strand", " - reverse strand")):
+        line = lines.nth(i)
+        assert line.locator(".sslabel").inner_text() == label
+        strand = line.inner_text().removesuffix(label)
+        assert len(strand) == 57  # 10 + 17 + 3 + 17 + 10
+        teal = "".join(line.locator(".ss-teal").all_inner_texts())
+        assert len(teal) == 34  # 17 upstream + 17 downstream
+        assert line.locator(".ss-stop").inner_text() in ("TAA", "TAG", "TGA", "ATT", "ATC", "ACT")  # complement on the reverse strand
+        assert strand[10:27] + strand[30:47] == teal
+    assert "The +/- 17 nt search space for PAM sites" in page.inner_text("#searchspace")
+
+
+def test_extended_search_space_is_shown_in_violet_red_with_the_chosen_size(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#m2-table tbody tr")
+    page.check("#use-ext")
+    page.wait_for_selector("#ext-space .ssline")
+    ext = page.locator("#ext-space .ssline")
+    assert len("".join(ext.nth(0).locator(".ss-ext").all_inner_texts())) == 50
+    assert len("".join(ext.nth(1).locator(".ss-ext").all_inner_texts())) == 50
+    page.fill("#ext-n", "30")
+    page.wait_for_function("document.querySelector('#ext-space .ssline .ss-ext').innerText.length === 30")
+    assert page.is_visible("#ext-out img[src$='searchspace_e.png']")
+
+
+# --- coloured oligos, as the legacy app (static/core/segments.js) -----------------------------------------
+
+
+def _parts(cell):
+    return [(c.split()[0], t) for c, t in cell.evaluate("el => [...el.querySelectorAll('span[class^=o-]')].map(s => [s.className, s.textContent])")]
+
+
+def test_oligo_sequences_are_coloured_part_by_part_with_a_key_line_above_each_table(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#m2-table tbody tr")
+    m1 = _parts(page.locator("#m1-table td.seq"))
+    assert [k for k, _ in m1] == ["o-arm5", "o-primer"] and m1[1][1] == "TCAGGTGGAGGAGGTAGTG" and len(m1[0][1]) == 90
+    row = page.locator("#m2-table tbody tr").first
+    kinds = [k for k, _ in _parts(row.locator("td.seq"))]
+    assert kinds == ["o-arm3", "o-polIII", "o-spacer", "o-dr", "o-side"]
+    p = dict(_parts(row.locator("td.seq")))
+    assert (p["o-polIII"], len(p["o-spacer"]), p["o-side"]) == ("AAAAAA", 20, "GCTAGCTGCATCGGTACC") and len(p["o-arm3"]) == 55
+    assert [k for k, _ in _parts(row.locator("td.crrna"))] == ["o-dr", "o-spacer"]
+    key = page.inner_text("#m2-table .key")
+    assert key.startswith("Sequence: 3'-homology: 55 bases after the insertion site, reverse orientation + Pol III terminator + crRNA spacer")
+    assert page.inner_text("#m1-table .key").startswith("Sequence: 5'-homology: 90 bases before the insertion site, direct orientation + primer binding forward oligo")
+    assert "o-dr" in page.locator("#m2-table th.crrna-head span").nth(1).get_attribute("class")
+
+
+def test_phosphorothioate_stars_stay_inside_their_coloured_part(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#m2-table tbody tr")
+    page.check("#phospho")
+    page.wait_for_function("document.querySelector('#m1-table td.seq').innerText.includes('*')")
+    p = dict(_parts(page.locator("#m2-table tbody tr").first.locator("td.seq")))
+    assert p["o-arm3"].count("*") == 5 and p["o-arm3"].replace("*", "").__len__() == 55
+    assert "*" not in p["o-polIII"] + p["o-spacer"] + p["o-dr"] + p["o-side"]
+    m1 = dict(_parts(page.locator("#m1-table td.seq")))
+    assert m1["o-arm5"].count("*") == 5 and "*" not in m1["o-primer"]
+
+
+def test_seamless_oligos_are_coloured_as_in_the_legacy_app(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#m2-table tbody tr")
+    page.check("input[name=method][value=seamless]")
+    page.wait_for_selector("#seamless-m2 tbody tr")
+    star = [k for k, _ in _parts(page.locator("#seamless-m2 tbody tr").first.locator("td.seq"))]
+    assert star == ["o-plain", "o-polya", "o-polya-stop", "o-polya", "o-polya-stop", "o-polya", "o-polya-stop", "o-polya",
+                    "o-polIII", "o-spacer", "o-dr", "o-side"]
+    fixed = page.locator("#seamless-fixed tbody tr")
+    assert [k for k, _ in _parts(fixed.nth(0).locator("td.seq"))] == ["o-arm5", "o-primer"]
+    assert [k for k, _ in _parts(fixed.nth(1).locator("td.seq"))] == ["o-arm3", "o-m3side"]
+    assert [k for k, _ in _parts(fixed.nth(2).locator("td.seq"))] == ["o-m4"]
+    assert "Poly(A)-site + 3xSTOP + Pol III terminator" in page.inner_text("#seamless-m2 .key")
+
+
+# --- the selected-oligo diagram -----------------------------------------------------------------------------
+
+
+def _pick(page, table, window):
+    rows = page.locator(f"{table} tbody tr")
+    for i in range(rows.count()):
+        if rows.nth(i).locator("td").nth(7).inner_text() == window:
+            rows.nth(i).click()
+            return rows.nth(i).locator("td").nth(6).inner_text()  # the PAM
+    raise AssertionError(f"no {window} row in {table}")
+
+
+def _check_diagram(page, pam, window, *, extended):
+    rows = page.locator("#duplex .drow")
+    top, bottom = rows.nth(2), rows.nth(3)
+    forward = window in ("direct", "direct*")
+    pam_row, other = (top, bottom) if forward else (bottom, top)
+    pam_cls = ".o-pam.ext" if extended else ".o-pam.conf"
+    assert "".join(pam_row.locator(pam_cls).all_inner_texts()) != "" and pam_row.locator(".o-pam").count() == len(pam), (window, pam)
+    assert other.locator(".o-pam").count() == 0  # colours sit on the PAM strand only
+    assert pam_row.locator(".o-target").count() >= 18 and other.locator(".o-target").count() == 0
+    assert top.locator(".o-stop").count() == 3 and bottom.locator(".o-stop").count() == 3
+    assert top.locator(".o-overhang").count() == 5 and bottom.locator(".o-overhang").count() == 5
+    arrows = page.locator("#duplex .darr")
+    assert [arrows.nth(i).inner_text() for i in range(2)] == ["\u25BC", "\u25B2"]
+    # stagger: the top arrow is left of the bottom arrow (left cut / right cut), whichever strand carries the PAM
+    a, b = (arrows.nth(i).bounding_box() for i in range(2))
+    assert a["x"] < b["x"]
+    # nothing is clipped: every arrow lies inside the diagram box, and the box has no vertical overflow
+    box = page.locator("#duplex").bounding_box()
+    for i in range(2):
+        r = arrows.nth(i).bounding_box()
+        assert box["y"] <= r["y"] and r["y"] + r["height"] <= box["y"] + box["height"] + 1, f"arrow {i} is clipped"
+    assert page.evaluate("(() => { const e = document.querySelector('#duplex'); return e.scrollHeight <= e.clientHeight + 1; })()")
+    # both arms are drawn, and the box opens centred on the cut site
+    assert page.locator("#duplex .dbar").count() == 2
+    assert page.evaluate("(() => { const e = document.querySelector('#duplex'); return e.scrollLeft > 0; })()")
+    cut = page.locator("#duplex [data-cut]").bounding_box()
+    assert box["x"] + box["width"] * 0.25 <= cut["x"] <= box["x"] + box["width"] * 0.75, "the cut site is not centred"
+
+
+def test_every_search_window_is_drawn_consistently_and_unclipped(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#m2-table tbody tr")
+    page.check("#use-ext")
+    page.wait_for_selector("#ext-table tbody tr")
+    for table, window, ext in (("#m2-table", "direct", False), ("#m2-table", "reverse", False),
+                               ("#ext-table", "direct*", True), ("#ext-table", "reverse*", True)):
+        pam = _pick(page, table, window)
+        page.wait_for_function(f"document.querySelector('#duplex-caption').innerText.includes('PAM {pam} ({window})')")
+        _check_diagram(page, pam, window, extended=ext)
+
+
+def test_both_homology_arms_are_in_the_window_and_labelled(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#m2-table tbody tr")
+    labels = page.locator("#duplex .dbar-label").all_inner_texts()
+    assert labels == ["5'HA 90 nt", "3'HA 55 nt"]
+    # the window is wide enough for the whole 5' arm: the caption starts at or before -100
+    assert "showing \u2212100" in page.inner_text("#duplex-caption")
+    assert page.evaluate("document.querySelector('#duplex .dbar-homology5').getBoundingClientRect().width") > 700  # 90 nt at 1ch each
+
+
+def test_the_selected_oligo_panel_is_sticky_on_desktop_and_static_on_a_phone(browser, server):
+    pg = _new_page(browser, server)
+    pg.goto(server + "#tool")
+    pg.wait_for_selector("#variants input", state="attached")
+    pg.click("#btn-example")
+    pg.wait_for_selector("#duplex .dgrid")
+    assert pg.evaluate("getComputedStyle(document.querySelector('#duplex-panel')).position") == "sticky"
+    # it stays in view while the tables are scrolled: scroll to the first table row, the panel is at the viewport bottom
+    pg.locator("#m2-table").scroll_into_view_if_needed()
+    panel = pg.locator("#duplex-panel").bounding_box()
+    assert panel["y"] + panel["height"] <= 900 + 1
+    phone = browser.new_context(viewport={"width": 390, "height": 800}).new_page()
+    phone.route("https://rest.ensembl.org/**", lambda r, q: r.abort())
+    phone.goto(server + "#tool")
+    phone.wait_for_selector("#variants input", state="attached")
+    phone.click("#btn-example")
+    phone.wait_for_selector("#duplex .dgrid")
+    assert phone.evaluate("getComputedStyle(document.querySelector('#duplex-panel')).position") == "static"
+
+
+def test_the_panel_can_be_collapsed_and_reopens_centred(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#duplex .dgrid")
+    page.click("#so-toggle")
+    assert not page.is_visible("#duplex") and page.inner_text("#so-toggle") == "Show"
+    page.click("#so-toggle")
+    assert page.is_visible("#duplex")
+    page.wait_for_function("document.querySelector('#duplex').scrollLeft > 0")
 
 
 # --- retrieval: bundled table, Ensembl, names ----------------------------------------------------------
