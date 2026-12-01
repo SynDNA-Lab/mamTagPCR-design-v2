@@ -19,8 +19,10 @@ dependencies = []
 pipeline = ["httpx>=0.27"]
 # Drive the legacy Shiny app and capture parity fixtures; also the browser tests.
 reference = ["playwright>=1.47"]
-# openpyxl reads the downloaded workbooks back in the oracle gate.
-dev = ["pytest>=8.0", "openpyxl>=3.1", "httpx>=0.27", "playwright>=1.47"]
+# Regenerate static/downloads/template_list.pdf from static/data/templates.json (make template-list).
+docs = ["reportlab>=4.0"]
+# openpyxl reads the downloaded workbooks back in the oracle gate; pymupdf reads the template PDF.
+dev = ["pytest>=8.0", "openpyxl>=3.1", "httpx>=0.27", "playwright>=1.47", "reportlab>=4.0", "pymupdf>=1.24"]
 
 [tool.setuptools]
 packages = ["pipeline"]

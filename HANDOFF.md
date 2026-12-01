@@ -106,6 +106,10 @@ only on an outage; implemented in `core/target.js` by skipping the bundled-first
 existing outage fallback). The config promise is awaited before a lookup, so the first lookup cannot
 race the setting.
 
+**Template list PDF.** Generated from `static/data/templates.json` by `tools/make_template_list.py`
+(`make template-list`); guarded by `tests/test_template_list.py`. The legacy PDF was LaTeX with no source
+anywhere and a misaligned page-2 header (BUGFIX-LOG D24).
+
 ## Next steps
 
 1. **Awaiting the lab** — #1 `direct*` arm start (+200 in use) and #12 `MCCC`; evidence in `BUGFIX-LOG.md`.

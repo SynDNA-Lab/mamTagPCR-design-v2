@@ -109,6 +109,23 @@ The page calls `rest.ensembl.org` from the visitor's browser (Ensembl allows thi
 so the visitor's IP address goes to Ensembl, and an institutional block of that host affects the visitor,
 not the server. Add that to the privacy text. The bundled tables cover the five species when it happens.
 
+## Template cassette list
+
+`static/data/templates.json` is the single source of the list of template cassettes (tag, reference, sizes,
+Addgene and plasmids.eu ids). The **Template cassettes** tab renders it, and
+`static/downloads/template_list.pdf` is generated from it:
+
+```sh
+pip install -e ".[docs]"      # reportlab (part of the dev extra)
+make template-list            # == python tools/make_template_list.py
+```
+
+Edit `templates.json`, run `make template-list`, commit both. `tests/test_template_list.py` fails when the
+PDF and the JSON disagree (rows, sizes, links, and the group labels being centred over their columns on
+both pages). The PDF used to be a separately typeset LaTeX file (pdfTeX, June 2022) whose source is not in
+either repository; it is replaced by this generated one. `pMaCTag-sequences.zip` (the plasmid sequence
+files) is still a hand-maintained download.
+
 ## Analytics
 
 Off by default. Nothing is loaded and no cookie is set unless `config.json` (next to `index.html`)

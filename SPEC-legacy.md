@@ -165,7 +165,7 @@ from disk on every Ensembl event (247, 278-280, 366-368):
 - `gene_datasets.rds` 184x3 — biomaRt `listDatasets()`; **disappears with biomaRt**
 - `templatedata.rds` 35x10 — pMaCTag table, cells are pre-baked `<a href>` HTML
 
-`data/pMaCTag-sequences.zip` and `data/template_list.pdf` are served as downloads.
+`data/pMaCTag-sequences.zip` and `data/template_list.pdf` are served as downloads (the PDF was a LaTeX file with no source in the repo; it is now generated from `templates.json`, see BUGFIX-LOG D24).
 
 ## Known legacy defects (fix + record in CHANGELOG-divergences.md)
 

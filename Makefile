@@ -1,4 +1,4 @@
-.PHONY: venv dev test test-ui docker findings run flanks check-deploy reference-up reference-down capture clean
+.PHONY: venv dev test test-ui docker findings run flanks check-deploy template-list reference-up reference-down capture clean
 
 # Forward the sandbox proxy (and its CA) into the build when present.
 PROXY_ARGS := $(if $(HTTPS_PROXY),--build-arg HTTPS_PROXY=$(HTTPS_PROXY) --build-arg HTTP_PROXY=$(HTTP_PROXY)) $(if $(PROXY_CA_CERT_B64),--build-arg PROXY_CA_CERT_B64=$(PROXY_CA_CERT_B64))
@@ -39,6 +39,10 @@ docker:
 #   make check-deploy URL=https://pcr-tagging.example.org/
 check-deploy:
 	node tools/check_deploy.mjs $(URL)
+
+# Regenerate the template list PDF from static/data/templates.json (the single source of the list).
+template-list:
+	$(PY) tools/make_template_list.py
 
 # Measured divergence footprint vs the legacy oracle (the numbers in BUGFIX-LOG.md).
 findings:
