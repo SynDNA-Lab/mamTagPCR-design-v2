@@ -124,7 +124,11 @@ clipped them, and its window excluded the 5' arm (`annotate.view` now includes b
 across the 5-nt overhang and line up again outside it; an earlier version put the gaps at the other strand's
 cut, which looked wrong against the arrows. The homology arms are shaded behind the nucleotides on both
 strands (grid items overlapping in one row, so PAM/target colours are untouched) and drawn as labelled bars.
-All three strand displays (STEP 1, the extended search space, the selected oligo) carry 5'/3' marks at the
+The selected-oligo box is titled "Oligo-dependent search space targeting: <oligo name>". Its two bar rows carry the
+arm labels ("5'HA 90 nt", "3'HA 55 nt (M3)") in the same fixed right-hand column as "- direct strand" /
+"- reverse strand": one width in every row, opaque, never wrapping, always in view, so nothing slides over a label
+(an earlier version labelled the bars with per-bar sticky labels, which behaved differently for the long 5' arm
+and the short 3' arm). All three strand displays (STEP 1, the extended search space, the selected oligo) carry 5'/3' marks at the
 left and "- direct strand" / "- reverse strand" labels at the right; both stay in view (sticky) when the box
 is scrolled.
 

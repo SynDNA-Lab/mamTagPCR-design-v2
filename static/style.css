@@ -182,8 +182,13 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 .ssline { display: flex; white-space: pre; line-height: 1.55; width: max-content; min-width: 100%; }
 .ssseq { flex: 0 0 auto; }
 /* 5'/3' mark at the left, "direct / reverse strand" at the right; both stay in view when the box is scrolled */
-.sslab-l, .dlab { flex: 0 0 3ch; color: var(--muted); position: sticky; left: 0; background: var(--bg); z-index: 2; }
-.sslab-r, .drlab { color: var(--fg); position: sticky; right: 0; background: var(--bg); padding-left: 1ch; z-index: 2; }
+.sslab-l, .dlab { flex: 0 0 3ch; color: var(--muted); position: sticky; left: 0; background: var(--bg); z-index: 3; }
+/* the label columns have one fixed width in every row and never wrap: nothing can slide over a label, and a label
+   cannot be squeezed into two lines */
+.sslab-r, .drlab { color: var(--fg); position: sticky; right: 0; background: var(--bg); padding-left: 1.2ch; z-index: 3;
+  flex: 0 0 auto; white-space: nowrap; }
+.drlab, .dlab { align-self: stretch; display: flex; align-items: center; }  /* labels cover their whole row, so even an empty one hides what slides under it */
+.drlab { box-sizing: border-box; flex: 0 0 10.5rem; width: 10.5rem; }  /* one width in every row, whatever the font size */
 .ss-teal { color: var(--pam); }
 .ss-ext { color: var(--pam-ext); }
 .ss-stop { color: var(--stop); font-weight: 700; }
@@ -197,6 +202,7 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 .selected-oligo[hidden] { display: none !important; }
 .so-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .so-head h3 { margin: .2rem 0; font-size: 1rem; }
+.so-sep { color: var(--muted); }
 #so-name { font-family: var(--mono); font-weight: 500; }
 #so-toggle { padding: 2px 12px; font-size: .8rem; }
 .so-legend { margin: .2rem 0 .4rem; }
@@ -210,6 +216,7 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 .drow { display: flex; align-items: flex-start; min-height: 1.45em; }
 .dgrid { display: grid; line-height: 1.45; }
 .dc { white-space: pre; text-align: center; position: relative; z-index: 1; }
+.dgrid { z-index: 0; }
 .dshade { align-self: stretch; z-index: 0; border-radius: 2px; }
 .dshade-homology5 { background: color-mix(in srgb, var(--c-arm5) 24%, transparent); }
 .dshade-homology3 { background: color-mix(in srgb, var(--c-arm3) 26%, transparent); }
@@ -219,12 +226,12 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 .o-target { color: var(--spacer); font-weight: 700; }
 .o-stop { font-weight: 800; }
 .o-overhang { text-decoration: underline; text-underline-offset: 3px; }
-.dbar { display: block; align-self: start; margin-bottom: 3px; }
+.dbar { display: block; align-self: start; }
 .dbar::before { content: ""; display: block; height: 7px; border-radius: 3px; background: var(--bar); }
 .dbar-homology5 { --bar: var(--c-arm5); } .dbar-homology3 { --bar: var(--c-arm3); }
-/* the label sticks to the left edge of the scrolled box, so a long arm is labelled wherever you look */
-.dbar-label { position: sticky; left: 3.6ch; display: inline-block; margin-top: 2px; font-size: .68rem; line-height: 1.1;
-  white-space: nowrap; color: var(--bar); font-family: "IBM Plex Sans", system-ui, sans-serif; }
+.drlab-arm5, .drlab-arm3 { font-size: .8rem; line-height: 1.15; }
+.drlab-arm5 { color: var(--c-arm5); } .drlab-arm3 { color: var(--c-arm3); }
+.drow-bar { min-height: 0; align-items: center; height: 1.3em; }
 .drow-arrow { min-height: 0; height: .95em; }
 @media (max-width: 700px) { .selected-oligo { position: static; box-shadow: none; } }
 

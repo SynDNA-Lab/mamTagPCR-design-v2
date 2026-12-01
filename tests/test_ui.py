@@ -284,7 +284,8 @@ def test_duplex_stays_visible_in_seamless_and_m2star_rows_select_it(page):
     page.wait_for_selector("#seamless-m2 tbody tr.pick")
     assert page.is_visible("#duplex-panel") and page.locator("#duplex .o-pam").count() == 4
     assert "M3" in page.inner_text("#k-arm") and not page.is_visible("#ext-controls")
-    assert "(M3)" in page.inner_text(".dbar-homology3")  # the 3'-arm bar is labelled with the oligo that carries it
+    labels = page.locator("#duplex .drlab").all_inner_texts()
+    assert "3'HA 55 nt (M3)" in labels  # the 3'-arm bar is labelled with the oligo that carries it
     page.click("#seamless-m2 tbody tr:nth-child(3)")
     assert page.get_attribute("#seamless-m2 tbody tr:nth-child(3)", "aria-selected") == "true"
     assert page.inner_text("#so-name").startswith("M2*_")
@@ -398,7 +399,7 @@ def _pick(page, table, window):
 
 def _check_diagram(page, pam, window, *, extended):
     rows = page.locator("#duplex .drow")
-    top, bottom = rows.nth(2), rows.nth(3)
+    top, bottom = rows.nth(3), rows.nth(4)  # rows: 5'HA bar, 3'HA bar, top arrow, top strand, bottom strand, bottom arrow
     forward = window in ("direct", "direct*")
     pam_row, other = (top, bottom) if forward else (bottom, top)
     pam_cls = ".o-pam.ext" if extended else ".o-pam.conf"
@@ -410,15 +411,15 @@ def _check_diagram(page, pam, window, *, extended):
     arrows = page.locator("#duplex .darr")
     assert [arrows.nth(i).inner_text() for i in range(2)] == ["\u25BC", "\u25B2"]
     # labels: 5'/3' at the left and "direct / reverse strand" at the right of the sequence, as in the search-space panels
-    assert [rows.nth(i).locator(".dlab").inner_text() for i in (2, 3)] == ["5'", "3'"]
-    assert [rows.nth(i).locator(".drlab").inner_text() for i in (2, 3)] == ["- direct strand", "- reverse strand"]
+    assert [rows.nth(i).locator(".dlab").inner_text() for i in (3, 4)] == ["5'", "3'"]
+    assert [rows.nth(i).locator(".drlab").inner_text() for i in (3, 4)] == ["- direct strand", "- reverse strand"]
     # each strand has its one-character gap exactly at ITS OWN cut, with that strand's arrow in the gap
     cols = page.evaluate("""() => {
       const col = (el) => +/grid-column:\\s*(\\d+)/.exec(el.getAttribute('style'))[1];
       const strand = (row) => { const g = row.querySelector('.dgrid'); const W = g.style.gridTemplateColumns.match(/repeat\\((\\d+)/)[1] | 0;
         const used = new Set([...g.querySelectorAll('.dc')].map(col)); const gaps = []; for (let c = 1; c <= W; c++) if (!used.has(c)) gaps.push(c); return gaps; };
       const rows = document.querySelectorAll('#duplex .drow'), arrows = document.querySelectorAll('#duplex .darr');
-      return { top: strand(rows[2]), bottom: strand(rows[3]), arrowTop: col(arrows[0]), arrowBottom: col(arrows[1]) };
+      return { top: strand(rows[3]), bottom: strand(rows[4]), arrowTop: col(arrows[0]), arrowBottom: col(arrows[1]) };
     }""")
     assert cols["top"] == [cols["arrowTop"]] and cols["bottom"] == [cols["arrowBottom"]], cols
     assert cols["arrowBottom"] - cols["arrowTop"] == 5  # the 5-nt overhang separates the two cuts
@@ -461,8 +462,8 @@ def test_every_search_window_is_drawn_consistently_and_unclipped(page):
 def test_both_homology_arms_are_in_the_window_and_labelled(page):
     page.click("#btn-example")
     page.wait_for_selector("#m2-table tbody tr")
-    labels = page.locator("#duplex .dbar-label").all_inner_texts()
-    assert labels == ["5'HA 90 nt", "3'HA 55 nt"]
+    labels = [t for t in page.locator("#duplex .drlab").all_inner_texts() if t]
+    assert labels == ["5'HA 90 nt", "3'HA 55 nt", "- direct strand", "- reverse strand"]
     # the window is wide enough for the whole 5' arm: the caption starts at or before -100
     assert "showing \u2212100" in page.inner_text("#duplex-caption")
     assert page.evaluate("document.querySelector('#duplex .dbar-homology5').getBoundingClientRect().width") > 700  # 90 nt at 1ch each
@@ -628,3 +629,62 @@ def test_an_unknown_transcript_source_behaves_like_auto(browser, tmp_path):
         assert any("transcript_source" in w for w in warnings), warnings
     finally:
         srv.shutdown()
+
+
+# --- the selected-oligo box: titles, label columns, red stars ------------------------------------------------
+
+
+def test_the_selected_oligo_box_has_the_intuitive_title(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#duplex .dgrid")
+    title = page.inner_text("#so-title")
+    assert title.startswith("Oligo-dependent search space targeting") and "M2_TOMM70_" in title
+
+
+def test_the_label_columns_never_wrap_and_are_never_overlapped_at_any_scroll_position(page):
+    """Right-hand labels stay on one line; bars, arrows and nucleotides never paint over a label, wherever the box is scrolled."""
+    page.click("#btn-example")
+    page.wait_for_selector("#duplex .dgrid")
+    page.check("#use-ext")
+    page.wait_for_selector("#ext-table tbody tr")
+    for table, window in (("#m2-table", "direct"), ("#ext-table", "reverse*")):
+        _pick(page, table, window)
+        page.wait_for_function(f"document.querySelector('#duplex-caption').innerText.includes('({window})')")
+        widths = page.evaluate("[...document.querySelectorAll('#duplex .drlab')].map(e => e.getBoundingClientRect().width)")
+        assert max(widths) - min(widths) < 1, f"label columns differ in width: {widths}"  # one fixed width in every row
+        for pos in ("0", "document.querySelector('#duplex').scrollWidth / 2", "99999"):
+            page.evaluate(f"document.querySelector('#duplex').scrollLeft = {pos}")
+            problems = page.evaluate("""() => {
+              const out = [];
+              for (const lab of document.querySelectorAll('#duplex .drlab, #duplex .dlab')) {
+                if (!lab.textContent) continue;
+                const r = lab.getBoundingClientRect();
+                if (r.height > parseFloat(getComputedStyle(lab).lineHeight) * 1.6) out.push('wrapped: ' + lab.textContent);
+                // the label is what is painted at its own centre: nothing is drawn over it
+                const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                if (top !== lab && !lab.contains(top)) out.push('covered: ' + lab.textContent + ' by ' + (top && top.className));
+              }
+              // no bar, arrow or nucleotide is visibly painted inside a label column (they are hidden beneath it)
+              for (const lab of document.querySelectorAll('#duplex .drlab')) {
+                const r = lab.getBoundingClientRect();
+                for (const x of lab.parentElement.querySelectorAll('.dc, .dbar')) {
+                  const b = x.getBoundingClientRect();
+                  if (b.width && b.right > r.left + 1 && b.left < r.right - 1) {
+                    const top = document.elementFromPoint(Math.min(Math.max(b.left + b.width / 2, r.left + 1), r.right - 1), r.top + r.height / 2);
+                    if (top !== lab && !lab.contains(top)) out.push('overlap: ' + x.className + ' over ' + lab.textContent);
+                  }
+                }
+              }
+              return out;
+            }""")
+            assert not problems, (table, window, pos, problems)
+
+
+def test_the_stars_in_the_ranking_note_are_red_like_the_rank_column(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#m2-table tbody tr")
+    note = page.locator("#rank-note .star")
+    assert note.count() == 2  # one in the criteria list, one in the closing sentence
+    colour = lambda loc: page.evaluate("(e) => getComputedStyle(e).color", loc.first.element_handle())
+    assert colour(note) == colour(page.locator("#m2-table td .star"))
+    assert "* is not recommended" in page.inner_text("#rank-note")

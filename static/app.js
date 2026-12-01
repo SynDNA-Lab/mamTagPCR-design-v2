@@ -414,6 +414,11 @@ import { SOURCES, lookupTarget } from './core/target.js';
     return h('div', { class: 'scroll' }, h('table', { class: 'data' }, h('thead', {}, head), h('tbody', {}, body)));
   }
 
+  /** Text with every '*' as a red star, matching the star in the Rank column. */
+  function withStars(text) {
+    return text.split('*').flatMap((part, i, all) => (i < all.length - 1 ? [part, h('span', { class: 'star', text: '*' })] : [part]));
+  }
+
   /** A table of M2 rows with its colour key above it, or the "no PAM" note. */
   function m2Section(rows, ext, key, emptyText) {
     const t = m2Table(rows, ext);
@@ -441,10 +446,10 @@ import { SOURCES, lookupTarget } from './core/target.js';
     clear($('#rank-note')).append(
       h('p', {}, 'M2 tagging oligos are ranked according to the following criteria:'),
       h('ol', {},
-        h('li', {}, 'no potential Pol III terminator encoded in the oligo (reverse oligos containing 4 or more A-s in the crRNA encoding sequence, direct repeat included, are marked with an * – these are not recommended for gene tagging)'),
+        h('li', {}, ...withStars('no potential Pol III terminator encoded in the oligo (reverse oligos containing 4 or more A-s in the crRNA encoding sequence, direct repeat included, are marked with an * – these are not recommended for gene tagging)')),
         h('li', {}, 'quality of PAM site'),
         h('li', {}, 'position of Cas12a cleavage site compared to STOP codon')),
-      h('p', {}, 'The use of oligos marked with an * is not recommended, as they can lead to decreased tag efficiency.'));
+      h('p', {}, ...withStars('The use of oligos marked with an * is not recommended, as they can lead to decreased tag efficiency.')));
     $('#out-fueller').dataset.empty = d.confined.length ? '0' : '1';
 
     // extended
@@ -510,8 +515,8 @@ import { SOURCES, lookupTarget } from './core/target.js';
     const inSeg = (x, i) => i >= x.start && i < x.end;
     const grid = (...kids) => h('div', { class: 'dgrid', style: `grid-template-columns: repeat(${W}, 1ch)` }, ...kids);
     const cell = (col, text, cls, extra = {}) => h('span', { class: 'dc ' + (cls || ''), style: `grid-column: ${col}; grid-row: 1`, text, ...extra });
-    const row = (label, g, cls = '', rlabel = '') => h('div', { class: 'drow ' + cls },
-      h('span', { class: 'dlab', text: label }), g, h('span', { class: 'drlab', text: rlabel }));
+    const row = (label, g, cls = '', rlabel = '', rcls = '') => h('div', { class: 'drow ' + cls },
+      h('span', { class: 'dlab', text: label }), g, h('span', { class: 'drlab ' + rcls, text: rlabel }));
 
     const strand = (bottom) => {
       const pamHere = (seg.pam.strand === '-') === bottom;
@@ -531,16 +536,18 @@ import { SOURCES, lookupTarget } from './core/target.js';
       }
       return grid(...cells);
     };
-    const bar = (kind, label) => {
+    const bar = (kind) => {
       const x = seg[kind];
-      return h('span', { class: 'dbar dbar-' + kind, style: `grid-column: ${colTop(x.start)} / ${colTop(x.end - 1) + 1}`, title: label },
-        h('span', { class: 'dbar-label', text: label }));
+      return h('span', { class: 'dbar dbar-' + kind, style: `grid-column: ${colTop(x.start)} / ${colTop(x.end - 1) + 1}` });
     };
     const seamless = $('input[name=method]:checked').value === 'seamless';
     const arm3 = `3'HA ${state.body.three_ha} nt${seamless ? ' (M3)' : ''}`;
 
+    // Every row has the same fixed 5'/3' column at the left and the same fixed label column at the right
+    // (opaque, always in view), so no bar, arrow or nucleotide ever slides over a label or makes it wrap.
     const wrap = h('div', { class: 'dwrap' },
-      row('', grid(bar('homology5', `5'HA ${state.body.five_ha} nt`), bar('homology3', arm3))),
+      row('', grid(bar('homology5')), 'drow-bar', `5'HA ${state.body.five_ha} nt`, 'drlab-arm5'),
+      row('', grid(bar('homology3')), 'drow-bar', arm3, 'drlab-arm3'),
       row('', grid(cell(gapTop, '\u25BC', 'darr', { 'data-cut': '' })), 'drow-arrow'),
       row("5'", strand(false), '', '- direct strand'),
       row("3'", strand(true), '', '- reverse strand'),
