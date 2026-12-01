@@ -180,7 +180,7 @@ tr.starred td { color: var(--muted); }
 /* STEP 5 scheme: the two-panel PNG (Seamless on top, Standard below, separated by an all-white
    band at rows 459-481 of 2069x912) shows only the panel of the selected method. */
 .schematic {
-  width: 100%; max-width: 1000px; margin: 8px 0 4px; background: #fff url(/static/assets/PCR_tagging_schemas.png) no-repeat;
+  width: 100%; max-width: 1000px; margin: 8px 0 4px; background: #fff url(assets/PCR_tagging_schemas.png) no-repeat;
   background-size: 100% auto; border: 1px solid var(--line); border-radius: 6px;
 }
 .schematic[data-method="seamless"] { aspect-ratio: 2069 / 459; background-position: top; }

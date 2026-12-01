@@ -17,9 +17,20 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from app.sequence import iupac_fits, reverse_complement
 
 NAME, SEQ, LEN, RANK, CRRNA, CPF, PAM, STRAND = range(8)
+
+_IUPAC = {"A": "A", "C": "C", "G": "G", "T": "T", "R": "AG", "Y": "CT", "S": "CG", "W": "AT",
+          "K": "GT", "M": "AC", "B": "CGT", "D": "AGT", "H": "ACT", "V": "ACG", "N": "ACGT"}
+
+
+def iupac_fits(hit: str, motif: str) -> bool:
+    """Equal-length IUPAC overlap (the Python twin of core/sequence.js iupacFits, for the registry)."""
+    return len(hit) == len(motif) and all(set(_IUPAC[h]) & set(_IUPAC[m]) for h, m in zip(hit, motif))
+
+
+def reverse_complement(seq: str) -> str:
+    return seq.translate(str.maketrans("ACGT", "TGCA"))[::-1]
 
 LB_DR_DNA, AS_DR_DNA = "ATCTACACTTAGTAGAAATTA", "ATCTACAAGAGTAGAAATTA"
 LB_DR_RNA, AS_DR_RNA = "UAAUUUCUACUAAGUGUAGAU", "UAAUUUCUACUCUUGUAGAU"

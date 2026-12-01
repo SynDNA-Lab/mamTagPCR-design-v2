@@ -1,7 +1,16 @@
 /* Mammalian PCR tagging -- oligo design tool frontend.
- * Plain JS, no build step. All sequence logic lives on the server (/api/design); this file
- * only collects the form, renders the answer and draws the duplex from typed segments.
+ * Plain ES modules, no build step and no server logic: the design runs in the browser
+ * (core/*.js, the same modules the test gate drives under Node), transcripts come from Ensembl
+ * directly or from the bundled tables in flanks/ (range requests). This file only collects the
+ * form, renders the answer and draws the duplex from typed segments.
  * User-derived text is only ever inserted with textContent, never as HTML. */
+import { MAX_ARM, MAX_EXT, MAX_PS, designJson, exportFile } from './core/api.js';
+import { loadData } from './core/data.js';
+import { EnsemblClient } from './core/ensembl.js';
+import { Flanks } from './core/flanks.js';
+import { DEFAULT_EXT } from './core/pam.js';
+import { lookupTarget } from './core/target.js';
+
 (() => {
   'use strict';
 
@@ -64,7 +73,7 @@
   window.addEventListener('hashchange', () => { showTab(); window.scrollTo(0, 0); });
 
   /* ---------------------------------------------------------------- state */
-  const state = { nameTouched: false, config: null, target: '', row: null, design: null, seq: 0, abort: null, timer: null, templates: false };
+  const state = { nameTouched: false, config: null, data: null, target: '', row: null, design: null, timer: null, templates: false, flanksReady: null };
 
   const cleanSeq = (s) => s.replace(/\s+/g, '').toUpperCase();
   function targetProblem(s) {
@@ -77,18 +86,39 @@
   const revcomp = (s) => [...s].reverse().map((c) => COMP[c] || 'N').join('');
 
   /* --------------------------------------------------------------- config */
-  async function api(path, opts) {
-    const r = await fetch(path, opts);
-    let body = null;
-    try { body = await r.json(); } catch (_) { /* not JSON */ }
-    if (!r.ok) {
-      const d = body && body.detail;
-      const msg = Array.isArray(d) ? d.map((x) => `${(x.loc || []).slice(-1)[0]}: ${x.msg}`).join('; ') : d;
-      const err = new Error(msg || `Request failed (HTTP ${r.status})`);
-      err.status = r.status;
-      throw err;
+  const ensembl = new EnsemblClient();
+  const flanks = new Flanks('flanks/'); // optional: without it the page runs against Ensembl only
+
+  async function readJson(name) {
+    const r = await fetch('data/' + name);
+    if (!r.ok) throw new Error(`Could not load ${name} (HTTP ${r.status})`);
+    return r.json();
+  }
+
+  /** What the form needs, derived from the static data tables. */
+  function buildConfig(data) {
+    return {
+      variants: data.variants.variants,
+      defaults: data.variants.defaults,
+      limits: { arm: MAX_ARM, ext: MAX_EXT, ps: MAX_PS, default_ext: DEFAULT_EXT },
+      direct_repeats: Object.fromEntries(Object.entries(data.rules.direct_repeats).map(([k, v]) => [k, v.rna])),
+      example: data.example,
+    };
+  }
+
+  /** Optional site settings (config.json next to index.html). Analytics stay off unless a GA
+   *  measurement id is set there: nothing is loaded and no cookie is set otherwise. */
+  async function applySiteConfig() {
+    let cfg = {};
+    try { const r = await fetch('config.json'); if (r.ok) cfg = await r.json(); } catch (_) { /* no config: defaults */ }
+    const id = cfg.ga_measurement_id;
+    if (typeof id === 'string' && /^G-[A-Z0-9]+$/.test(id)) {
+      document.head.append(h('script', { async: true, src: 'https://www.googletagmanager.com/gtag/js?id=' + id }));
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', id);
     }
-    return body;
   }
 
   function buildVariants(cfg) {
@@ -149,7 +179,8 @@
     }
     const btn = $('#btn-ens'); btn.disabled = true; fb.textContent = 'Retrieving sequence…';
     try {
-      const t = await api('/api/target/' + encodeURIComponent(id));
+      await state.flanksReady; // the 5 KB index; resolves immediately once loaded
+      const t = await lookupTarget(id, { ensembl, flanks });
       $('#inp-target').value = t.sequence;
       $('#target-feedback').textContent = '';
       const where = t.source === 'ensembl' ? 'Ensembl REST' : 'bundled table';
@@ -262,22 +293,13 @@
     const problems = formProblems(body);
     showProblems(problems);
     if (Object.keys(problems).length) { hideResults(); return; }
-    if (state.abort) state.abort.abort();
-    state.abort = new AbortController();
-    const mine = ++state.seq;
-    $('#busy').textContent = 'Designing oligos…';
     try {
-      const d = await api('/api/design', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body), signal: state.abort.signal,
-      });
-      if (mine !== state.seq) return;
+      const d = designJson(body, state.data); // synchronous: a few milliseconds, no server round trip
       state.design = d; state.body = body; state.row = null;
       $('#busy').textContent = '';
       track('compute');
       renderResults();
     } catch (e) {
-      if (e.name === 'AbortError' || mine !== state.seq) return;
       $('#busy').textContent = '';
       hideResults();
       $('#target-feedback').textContent = e.message;
@@ -437,11 +459,9 @@
     if (!state.design) return;
     const body = { ...state.body, method: $('input[name=method]:checked').value, extended: $('#use-ext').checked };
     try {
-      const r = await fetch('/api/export/' + fmt, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || `Download failed (HTTP ${r.status})`);
-      const blob = await r.blob();
-      const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '')?.[1] || `oligos.${fmt}`;
-      const a = h('a', { href: URL.createObjectURL(blob), download: name });
+      const f = await exportFile(body, fmt, state.data);
+      const blob = new Blob([f.text ?? f.bytes], { type: f.mediaType });
+      const a = h('a', { href: URL.createObjectURL(blob), download: f.filename });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } catch (e) { fb.textContent = e.message; }
@@ -452,7 +472,7 @@
     if (state.templates) return;
     state.templates = true;
     try {
-      const d = await api('/api/templates');
+      const d = state.data.templates;
       const link = (tpl, id, name) => h('a', { href: tpl.replace('{id}', id), target: '_blank', rel: 'noopener', text: name });
       const sel = ['markerless', 'zeocin', 'puromycin'];
       const tbl = $('#template-table');
@@ -476,11 +496,16 @@
   async function init() {
     showTab();
     try {
-      state.config = await api('/api/config');
+      state.data = await loadData(readJson);
+      state.config = buildConfig(state.data);
     } catch (e) {
-      $('#busy').textContent = 'The server could not be reached: ' + e.message;
+      $('#busy').textContent = 'The data tables could not be loaded: ' + e.message;
       return;
     }
+    applySiteConfig();
+    state.flanksReady = flanks.init().then((ok) => { // bundled tables are optional; loaded in the background
+      if (!ok) $('#offline-note').textContent = 'The bundled offline tables are not installed: transcripts are retrieved from Ensembl only.';
+    });
     buildVariants(state.config);
     $('#fiveha').max = $('#threeha').max = state.config.limits.arm;
     $('#ext-n').max = state.config.limits.ext;

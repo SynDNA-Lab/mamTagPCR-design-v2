@@ -18,15 +18,13 @@ from pathlib import Path
 
 import pytest
 
-from app import export
-from app.design import Request, design
-from app.variants import load
 from tests.divergences import Ctx, compare, compare_in_order
+from tests.jscore import core
 
 GOLDEN = Path(__file__).parent / "fixtures" / "golden"
 TARGETS = json.loads((GOLDEN / "targets.json").read_text()) if (GOLDEN / "targets.json").exists() else {}
 VARIANT_SETS = {
-    "all": list(load().defaults),
+    "all": list(core().data["variants"]["defaults"]),
     "lbtttv": ["LbCpf1_TTTV"],
     "enas": ["enAsCas12a"],
     "lbtttv_enas": ["LbCpf1_TTTV", "enAsCas12a"],
@@ -41,15 +39,17 @@ def _all_cases():
             yield pytest.param(d.parent, meta["case"], id=d.parent.name)
 
 
-def _request(c: dict) -> Request:
-    return Request(
-        target=TARGETS[c["target"]], genename=c["target"].upper(),
-        selected=frozenset(VARIANT_SETS[c["variants"]] + (["Other"] if c.get("custom_pam") else [])),
-        five_ha=c["fiveha"], three_ha=c["threeha"], phospho=c["phospho"],
-        ext=c["extended"] or 50,
-        custom_pam=c.get("custom_pam"), custom_name=c.get("custom_name") or "",
-        custom_dr=c.get("custom_dr"),
-    )
+def _request(c: dict) -> dict:
+    """The request body of a golden case (the JSON the page sends to the design core)."""
+    body = {
+        "target": TARGETS[c["target"]], "genename": c["target"].upper(),
+        "variants": VARIANT_SETS[c["variants"]] + (["Other"] if c.get("custom_pam") else []),
+        "five_ha": c["fiveha"], "three_ha": c["threeha"], "phospho": c["phospho"],
+        "ext": c["extended"] or 50,
+    }
+    if c.get("custom_pam"):
+        body.update(custom_pam=c["custom_pam"], custom_name=c.get("custom_name") or "", custom_dr=c.get("custom_dr"))
+    return body
 
 
 def _ctx(c: dict) -> Ctx:
@@ -66,16 +66,14 @@ def _xlsx_cells(source) -> dict[str, list[tuple]]:
     return {ws.title: [tuple(r) for r in ws.iter_rows(values_only=True)][1:] for ws in wb.worksheets}
 
 
-def _records(d, method: str, extended: bool):
-    if method == "fueller":
-        return export.standard_records(d, extended=extended)
-    return export.seamless_records(d)
+def _records(body: dict, method: str, extended: bool):
+    return core().records({**body, "method": method, "extended": extended})
 
 
 def check_csv(path: Path, case: dict, method: str) -> Counter:
     ext = bool(case["extended"])
     old = _csv_rows((path / f"{method}.csv").read_text())
-    new = _records(design(_request(case)), method, ext)
+    new = _records(_request(case), method, ext)
     label = f"{path.name} {method}.csv"
     claims = compare(old, new, _ctx(case), label=label)
     if set(claims) <= ORDER_NEUTRAL:
@@ -96,10 +94,8 @@ def test_csv_differs_only_by_registered_divergences(path, case, method):
 def test_xlsx_differs_only_by_registered_divergences(path, case, method):
     if method == "seamless" and case["extended"]:
         pytest.skip("the seamless export has no extended layout")
-    d = design(_request(case))
     ext = bool(case["extended"])
-    sheets = export.standard_sheets(d, extended=ext) if method == "fueller" else export.seamless_sheets(d)
-    new = _xlsx_cells(io.BytesIO(export.to_xlsx(sheets)))
+    new = _xlsx_cells(io.BytesIO(core().xlsx({**_request(case), "method": method, "extended": ext})))
     old = _xlsx_cells(path / f"{method}.xlsx")
     assert list(new) == list(old), "sheet names/order must match the oracle"
     for sheet in old:

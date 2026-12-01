@@ -1,24 +1,15 @@
-# Single stage: four pure-Python dependencies; the app ships its own static data.
-# Build from the repository root after `make flanks` so the offline tables in data/flanks
-# are part of the image (the app starts without them but then has no Ensembl fallback):
+# The tool is static files, so the image is just nginx. Build from the repository root; put the
+# offline tables into static/flanks first (`make flanks`) or the image runs Ensembl-only:
 #
 #   make flanks && docker build -f deploy/Dockerfile -t pcr-tagging .
-FROM python:3.12-slim
-
-WORKDIR /app
-COPY pyproject.toml README.md LICENSE ./
-COPY app ./app
-COPY pipeline ./pipeline
-COPY static ./static
-COPY data ./data
-
-RUN pip install --no-cache-dir . && \
-    useradd --create-home --uid 10001 pcrtag
-USER pcrtag
-
-EXPOSE 8000
-# No analytics unless asked for:  docker run -e PCRTAG_GA_MEASUREMENT_ID=G-XXXXXXXXXX ...
-HEALTHCHECK --interval=30s --timeout=3s --start-period=20s \
-  CMD python3 -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=2).status==200 else 1)"
-
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+#   docker run -d -p 8080:80 pcr-tagging
+#
+# Analytics are off. To enable them, mount a config.json over /usr/share/nginx/html/config.json
+# with {"ga_measurement_id": "G-XXXXXXXXXX"} (and adjust the consent text accordingly).
+FROM nginx:1.27-alpine
+COPY deploy/nginx-static.conf /etc/nginx/conf.d/default.conf
+COPY static /usr/share/nginx/html
+RUN chmod -R a+rX /usr/share/nginx/html && \
+    sed -i 's|root /var/www/pcr-tagging;|root /usr/share/nginx/html;|; s|server_name .*;|server_name _;|' /etc/nginx/conf.d/default.conf
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+  CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1

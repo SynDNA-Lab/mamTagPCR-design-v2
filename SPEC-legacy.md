@@ -31,7 +31,7 @@ is among the user's ticked variants.
 | `re` | `revcomp(target[218:(203+ext)])`, **only if `ext > 17`** | `rc(t[217:203+ext])` | reverse, extended |
 
 Matching is `matchPattern(..., fixed = FALSE)`: IUPAC codes are interpreted **in
-the pattern only**, overlapping matches are all reported. `app/sequence.py`
+the pattern only**, overlapping matches are all reported. `static/core/sequence.js`
 reproduces this.
 
 ## Variant cascade — lines 1124-1260

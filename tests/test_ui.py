@@ -1,72 +1,114 @@
-"""End-to-end checks of the page in headless Chromium. Skipped when no browser is installed."""
+"""End-to-end checks of the static page in headless Chromium. Skipped when no browser is installed.
+
+The page is served by tools/serve.py (static files with Range support, like nginx) from a temporary
+copy of static/ with a small, test-only flanks/ directory. Ensembl is never contacted: its REST calls
+are intercepted in the browser and answered from fixtures, which also lets the tests count them.
+"""
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
-import socket
 import threading
-import time
+from pathlib import Path
+from urllib.parse import urlparse
 
-import httpx
 import pytest
 
 pytest.importorskip("playwright.sync_api")
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-import uvicorn  # noqa: E402
+from pipeline.flanks_format import write_index, write_species  # noqa: E402
+from tools.serve import RangeHandler, make_server  # noqa: E402
 
-from app import ensembl as E  # noqa: E402
-from app.localdb import LocalDB  # noqa: E402
-from app.main import Settings, create_app  # noqa: E402
-from tests.test_ensembl import FIX, _ok  # noqa: E402
-import json  # noqa: E402
-
-
-def _two_genes(request):
-    """TOMM70 plus a second transcript that reads as another gene (to test the name follow-up)."""
-    if request.url.path == "/lookup/id/ENST00000000002":
-        d = json.loads((FIX / "ENST00000284320.lookup.json").read_text())
-        d["id"], d["display_name"] = "ENST00000000002", "OTHER-201"
-        return httpx.Response(200, json=d)
-    return _ok(request)
-
+ROOT = Path(__file__).resolve().parent.parent
+FIX = Path(__file__).parent / "fixtures" / "ensembl"
+TOMM70_SEQ = (FIX / "ENST00000284320.seq.txt").read_text().strip()
 CHROMIUM = os.environ.get("PCRTAG_CHROMIUM") or shutil.which("chromium") or shutil.which("chromium-browser")
 pytestmark = [pytest.mark.ui, pytest.mark.skipif(not CHROMIUM, reason="no Chromium available")]
 
+BUNDLED_RELEASE = "116"
+
+
+def _site(tmp: Path, *, with_flanks: bool) -> Path:
+    """A copy of static/ (without the real, 68 MB flanks/) plus, optionally, a tiny test table."""
+    site = tmp / ("site-flanks" if with_flanks else "site-plain")
+    shutil.copytree(ROOT / "static", site, ignore=shutil.ignore_patterns("flanks"))
+    if with_flanks:
+        entry = write_species(site / "flanks", slug="homo_sapiens", label="Human", assembly="GRCh38",
+                              release=BUNDLED_RELEASE, records={"ENST00000284320": ("TOMM70", TOMM70_SEQ)})
+        write_index(site / "flanks", [entry])
+    return site
+
+
+def _serve(directory: Path):
+    srv = make_server(directory, 0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}/"
+
 
 @pytest.fixture(scope="module")
-def server():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    ens = E.Client(httpx.Client(transport=httpx.MockTransport(_two_genes), base_url=E.SERVER), retries=1)
-    srv = uvicorn.Server(uvicorn.Config(create_app(Settings(), ens, LocalDB()), port=port, log_level="warning"))
-    t = threading.Thread(target=srv.run, daemon=True)
-    t.start()
-    for _ in range(100):
-        if srv.started:
-            break
-        time.sleep(0.05)
-    yield f"http://127.0.0.1:{port}/"
-    srv.should_exit = True
-    t.join(5)
+def sites(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("sites")
+    out, servers = {}, []
+    for name, flag in (("flanks", True), ("plain", False)):
+        srv, url = _serve(_site(tmp, with_flanks=flag))
+        out[name] = url
+        servers.append(srv)
+    yield out
+    for s in servers:
+        s.shutdown()
+
+
+@pytest.fixture(scope="module")
+def server(sites):
+    return sites["flanks"]
+
+
+def _ensembl_handler(page, release):
+    def handle(route, request):
+        path = urlparse(request.url).path
+        page.ensembl.append(path)
+        cors = {"access-control-allow-origin": "*"}
+        if path == "/info/data":
+            return route.fulfill(status=200, json={"releases": [int(release)]}, headers=cors)
+        if path in ("/lookup/id/ENST00000284320", "/lookup/id/ENST00000000002"):
+            d = json.loads((FIX / "ENST00000284320.lookup.json").read_text())
+            if path.endswith("2"):
+                d["id"], d["display_name"] = "ENST00000000002", "OTHER-201"
+            return route.fulfill(status=200, json=d, headers=cors)
+        if path.startswith("/sequence/region/"):
+            return route.fulfill(status=200, body=TOMM70_SEQ, content_type="text/plain", headers=cors)
+        return route.fulfill(status=404, json={"error": "not found"}, headers=cors)
+    return handle
+
+
+def _new_page(browser, base, *, release=BUNDLED_RELEASE, **ctx):
+    pg = browser.new_context(viewport={"width": 1280, "height": 900}, accept_downloads=True, **ctx).new_page()
+    pg.problems, pg.ensembl = [], []
+    pg.route("https://rest.ensembl.org/**", _ensembl_handler(pg, release))
+    pg.on("console", lambda m: pg.problems.append(m.text) if m.type == "error" else None)
+    pg.on("pageerror", lambda e: pg.problems.append(str(e)))
+    pg.on("request", lambda r: pg.problems.append("third-party request: " + r.url)
+          if not r.url.startswith((base, "data:", "blob:", "https://rest.ensembl.org/")) else None)
+    return pg
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=CHROMIUM, args=["--no-sandbox"])
+        yield b
+        b.close()
 
 
 @pytest.fixture
-def page(server):
-    with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROMIUM, args=["--no-sandbox"])
-        pg = b.new_page(viewport={"width": 1280, "height": 900}, accept_downloads=True)
-        pg.problems = []
-        pg.on("console", lambda m: pg.problems.append(m.text) if m.type == "error" else None)
-        pg.on("pageerror", lambda e: pg.problems.append(str(e)))
-        pg.on("request", lambda r: pg.problems.append("third-party request: " + r.url)
-              if not r.url.startswith(server) and not r.url.startswith("data:") else None)
-        pg.goto(server + "#tool")
-        pg.wait_for_selector("#variants input", state="attached")
-        yield pg
-        b.close()
+def page(browser, server):
+    pg = _new_page(browser, server)
+    pg.goto(server + "#tool")
+    pg.wait_for_selector("#variants input", state="attached")
+    return pg
 
 
 def test_example_designs_oligos_and_draws_the_duplex(page):
@@ -91,7 +133,7 @@ def test_results_react_to_the_form_without_a_button(page):
     assert names and not any(n.startswith(("Lb", "impLb")) for n in names)
 
 
-def test_extended_search_space_seamless_and_downloads(page):
+def test_extended_search_space_seamless_and_downloads(page, tmp_path):
     page.click("#btn-example")
     page.wait_for_selector("#m2-table tbody tr")
     page.check("#use-ext")
@@ -99,10 +141,15 @@ def test_extended_search_space_seamless_and_downloads(page):
     assert page.locator("#ext-table tbody tr").count() == 22
     with page.expect_download() as d:
         page.click("#dl-csv")
-    assert d.value.suggested_filename == "GENE_oligos.csv" or d.value.suggested_filename.endswith("_oligos.csv")
+    assert d.value.suggested_filename.endswith("_oligos.csv")
+    csv_text = Path(d.value.path()).read_text()
+    assert csv_text.startswith('"Suggested name","Sequence","Length","Rank"') and "M1_" in csv_text
     with page.expect_download() as d:
         page.click("#dl-xlsx")
     assert d.value.suggested_filename.endswith(".xlsx")
+    d.value.save_as(tmp_path / d.value.suggested_filename)  # openpyxl wants the extension
+    from openpyxl import load_workbook
+    assert load_workbook(tmp_path / d.value.suggested_filename).sheetnames == ["17 nt search space", "Extended search space", "Forward oligo"]
     page.check("input[name=method][value=seamless]")
     assert page.is_visible("#out-seamless") and not page.is_visible("#out-fueller")
     assert page.locator("#seamless-m2 tbody tr").count() > 0
@@ -130,16 +177,6 @@ def test_custom_variant_requires_pam_and_direct_repeat(page):
     page.wait_for_function("[...document.querySelectorAll('#m2-table td:nth-child(6)')].some(td => td.innerText === 'Other')")
 
 
-def test_ensembl_lookup_fills_the_target(page):
-    page.check("input[name=inputmethod][value=ensembl]")
-    page.fill("#inp-ensembl", "ENST00000284320.5")
-    page.click("#btn-ens")
-    page.wait_for_function("document.querySelector('#ens-feedback').innerText.includes('TOMM70')")
-    assert "Ensembl" in page.inner_text("#ens-feedback")
-    page.wait_for_selector("#m2-table tbody tr")
-    assert page.input_value("#genename") == "TOMM70"
-
-
 def test_every_tab_renders_and_templates_load(page):
     for tab in ("what", "templates", "pcr", "about", "impressum", "tool"):
         page.click(f"#tabs a[data-tab={tab}]")
@@ -152,22 +189,41 @@ def test_every_tab_renders_and_templates_load(page):
     assert not page.problems
 
 
-def test_phone_width_has_no_horizontal_page_scroll(server):
-    with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROMIUM, args=["--no-sandbox"])
-        pg = b.new_page(viewport={"width": 390, "height": 800})
-        pg.goto(server + "#tool")
-        pg.wait_for_selector("#variants input", state="attached")
-        pg.click("#btn-example")
-        pg.wait_for_selector("#m2-table tbody tr")
-        assert not pg.evaluate("document.documentElement.scrollWidth > window.innerWidth")
-        b.close()
+def test_phone_width_has_no_horizontal_page_scroll(browser, server):
+    pg = browser.new_context(viewport={"width": 390, "height": 800}).new_page()
+    pg.goto(server + "#tool")
+    pg.wait_for_selector("#variants input", state="attached")
+    pg.click("#btn-example")
+    pg.wait_for_selector("#m2-table tbody tr")
+    assert not pg.evaluate("document.documentElement.scrollWidth > window.innerWidth")
 
 
 def test_no_analytics_requests_by_default(page):
     page.click("#btn-example")
     page.wait_for_selector("#m2-table tbody tr")
     assert not [p for p in page.problems if "third-party" in p], page.problems
+    assert "googletagmanager" not in page.content()
+
+
+def test_analytics_only_when_configured(browser, tmp_path):
+    site = _site(tmp_path, with_flanks=False)
+    (site / "config.json").write_text(json.dumps({"ga_measurement_id": "G-TEST123"}))
+    srv, base = _serve(site)
+    try:
+        pg = _new_page(browser, base)
+        seen = []
+        pg.route("https://www.googletagmanager.com/**",
+                 lambda route, req: (seen.append(req.url), route.fulfill(status=200, body="", content_type="text/javascript")))
+        pg.goto(base + "#tool")
+        pg.wait_for_selector("#variants input", state="attached")
+        pg.wait_for_function("typeof window.gtag === 'function'")
+        assert seen and "G-TEST123" in seen[0]
+        pg.click("#btn-example")
+        pg.wait_for_selector("#m2-table tbody tr")
+        events = pg.evaluate("window.dataLayer.map(a => Array.from(a)).filter(a => a[0] === 'event').map(a => a[1])")
+        assert "example" in events and "compute" in events
+    finally:
+        srv.shutdown()
 
 
 # --- theme ---------------------------------------------------------------------------------------
@@ -177,43 +233,33 @@ def _scheme(pg):
     return pg.evaluate("document.documentElement.dataset.scheme")
 
 
-def test_opens_light_even_when_the_system_prefers_dark(server):
-    with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROMIUM, args=["--no-sandbox"])
-        pg = b.new_context(color_scheme="dark").new_page()
-        pg.goto(server)
-        pg.wait_for_selector("#variants input", state="attached")
-        assert _scheme(pg) == "light"
-        assert pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(255, 255, 255)"
-        b.close()
+def test_opens_light_even_when_the_system_prefers_dark(browser, server):
+    pg = _new_page(browser, server, color_scheme="dark")
+    pg.goto(server)
+    pg.wait_for_selector("#variants input", state="attached")
+    assert _scheme(pg) == "light"
+    assert pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(255, 255, 255)"
 
 
-def test_theme_toggle_persists_and_auto_follows_the_system(server):
-    with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROMIUM, args=["--no-sandbox"])
-        ctx = b.new_context(color_scheme="dark")
-        pg = ctx.new_page()
-        pg.goto(server)
-        pg.click("[data-theme-set=auto]")
-        assert _scheme(pg) == "dark" and pg.get_attribute("[data-theme-set=auto]", "aria-pressed") == "true"
-        pg.reload()
-        assert _scheme(pg) == "dark"  # remembered across a reload, applied before first paint
-        pg.click("[data-theme-set=light]")
-        pg.reload()
-        assert _scheme(pg) == "light"
-        pg.click("[data-theme-set=dark]")
-        assert pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(18, 22, 27)"
-        b.close()
+def test_theme_toggle_persists_and_auto_follows_the_system(browser, server):
+    pg = _new_page(browser, server, color_scheme="dark")
+    pg.goto(server)
+    pg.click("[data-theme-set=auto]")
+    assert _scheme(pg) == "dark" and pg.get_attribute("[data-theme-set=auto]", "aria-pressed") == "true"
+    pg.reload()
+    assert _scheme(pg) == "dark"  # remembered across a reload, applied before first paint
+    pg.click("[data-theme-set=light]")
+    pg.reload()
+    assert _scheme(pg) == "light"
+    pg.click("[data-theme-set=dark]")
+    assert pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(18, 22, 27)"
 
 
-def test_figures_get_a_white_backdrop_in_the_dark_scheme(server):
-    with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROMIUM, args=["--no-sandbox"])
-        pg = b.new_page()
-        pg.goto(server + "#what")
-        pg.click("[data-theme-set=dark]")
-        assert pg.evaluate("getComputedStyle(document.querySelector('#tab-what figure img')).backgroundColor") == "rgb(255, 255, 255)"
-        b.close()
+def test_figures_get_a_white_backdrop_in_the_dark_scheme(browser, server):
+    pg = _new_page(browser, server)
+    pg.goto(server + "#what")
+    pg.click("[data-theme-set=dark]")
+    assert pg.evaluate("getComputedStyle(document.querySelector('#tab-what figure img')).backgroundColor") == "rgb(255, 255, 255)"
 
 
 # --- STEP 5: scheme, duplex and names ----------------------------------------------------------------
@@ -224,7 +270,7 @@ def test_schematic_shows_only_the_selected_method(page):
     page.wait_for_selector("#m2-table tbody tr")
     sch = "#schematic"
     pos = lambda: page.evaluate(f"getComputedStyle(document.querySelector('{sch}')).backgroundPosition")
-    ratio = lambda: round(page.evaluate(f"document.querySelector('{sch}').offsetWidth / document.querySelector('{sch}').offsetHeight"), 2)
+    ratio = lambda: page.evaluate(f"document.querySelector('{sch}').offsetWidth / document.querySelector('{sch}').offsetHeight")
     assert page.get_attribute(sch, "data-method") == "fueller" and pos().endswith("100%") and abs(ratio() - 2069 / 430) < 0.05
     page.check("input[name=method][value=seamless]")
     assert page.get_attribute(sch, "data-method") == "seamless" and pos().endswith("0%") and abs(ratio() - 2069 / 459) < 0.05
@@ -244,6 +290,52 @@ def test_duplex_stays_visible_in_seamless_and_m2star_rows_select_it(page):
     assert page.inner_text("#duplex-caption").startswith("M2*_")
     page.check("input[name=method][value=fueller]")
     assert "M2" in page.inner_text("#k-arm") and "M3" not in page.inner_text("#k-arm")
+
+
+# --- retrieval: bundled table, Ensembl, names ----------------------------------------------------------
+
+
+def test_a_current_bundled_table_answers_with_two_range_requests_and_no_rest_lookup(browser, sites):
+    base = sites["flanks"]
+    pg = _new_page(browser, base)
+    pg.goto(base + "#tool")
+    pg.wait_for_selector("#variants input", state="attached")
+    RangeHandler.requests.clear()
+    pg.check("input[name=inputmethod][value=ensembl]")
+    pg.fill("#inp-ensembl", "ENST00000284320.5")
+    pg.click("#btn-ens")
+    pg.wait_for_function("document.querySelector('#ens-feedback').innerText.includes('TOMM70')")
+    text = pg.inner_text("#ens-feedback")
+    assert "bundled table" in text and f"release {BUNDLED_RELEASE}" in text
+    assert pg.input_value("#genename") == "TOMM70"
+    pg.wait_for_selector("#m2-table tbody tr")
+    assert not [p for p in pg.ensembl if p.startswith(("/lookup", "/sequence"))], pg.ensembl
+    ranged = [(p, r) for p, r in RangeHandler.requests if r and "/flanks/" in p]
+    assert [p.rsplit(".", 1)[1] for p, _ in ranged] == ["keys", "rec"], ranged
+    assert not pg.problems
+
+
+def test_a_newer_live_release_goes_to_ensembl(browser, server):
+    pg = _new_page(browser, server, release="117")
+    pg.goto(server + "#tool")
+    pg.wait_for_selector("#variants input", state="attached")
+    pg.fill("#inp-ensembl", "ENST00000284320")
+    pg.click("#btn-ens")
+    pg.wait_for_function("document.querySelector('#ens-feedback').innerText.includes('Ensembl REST')")
+    assert any(p.startswith("/lookup/id/ENST00000284320") for p in pg.ensembl)
+
+
+def test_without_bundled_tables_the_page_runs_against_ensembl_only(browser, sites):
+    base = sites["plain"]
+    pg = _new_page(browser, base)
+    pg.goto(base + "#tool")
+    pg.wait_for_selector("#variants input", state="attached")
+    pg.wait_for_function("document.querySelector('#offline-note').innerText.includes('not installed')")
+    pg.fill("#inp-ensembl", "ENST00000284320")
+    pg.click("#btn-ens")
+    pg.wait_for_function("document.querySelector('#ens-feedback').innerText.includes('Ensembl REST')")
+    assert pg.input_value("#genename") == "TOMM70"
+    pg.wait_for_selector("#m2-table tbody tr")
 
 
 def test_name_follows_each_transcript_until_the_user_types_one(page):

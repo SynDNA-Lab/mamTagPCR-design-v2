@@ -6,48 +6,103 @@ CRISPR-Cas12a-assisted PCR tagging of mammalian genes.
 - Fueller et al. 2020, *J Cell Biol* — [10.1083/jcb.201910210](https://doi.org/10.1083/jcb.201910210)
 - Lou et al. — seamless PCR tagging (in press)
 
-A rewrite of the Shiny application that served `pcr-tagging.com`. It runs as a
-single `uvicorn` process with no database and no background workers; the only
-runtime network dependency is Ensembl REST, and transcript lookup falls back to
-bundled stop-codon flank tables when Ensembl is unreachable.
+A rewrite of the Shiny application that served `pcr-tagging.com`. **This branch is a purely static
+site**: HTML, CSS and ES modules in `static/`. The design runs in the visitor's browser; transcripts
+come straight from the Ensembl REST API, or, if you ship them, from bundled offline tables that are
+read on demand with HTTP range requests. There is no application server, no database and nothing to
+proxy, so it deploys by copying a directory to any web server.
 
 ## Status
 
-Feature-complete rebuild: core, API, offline fallback, frontend and deployment files are in
-place; the open items are the two lab decisions in `BUGFIX-LOG.md` (D1, D12) and go-live.
-See `HANDOFF.md` for the state and `SPEC-legacy.md` for the reverse-engineered semantics of
-the application being replaced.
-
-Legacy defects are fixed, not reproduced. `BUGFIX-LOG.md` records each one (root cause,
-who is affected, measured blast radius, fix, test); `make findings` regenerates its numbers
-from the golden fixtures captured from the legacy app.
+Feature-complete. See `HANDOFF.md` for the state and `SPEC-legacy.md` for the reverse-engineered
+semantics of the application being replaced. Legacy defects are fixed, not reproduced: `BUGFIX-LOG.md`
+records each one (root cause, who is affected, measured blast radius, fix, test), and `make findings`
+regenerates its numbers from the golden fixtures captured from the legacy app.
 
 ## Quick start
 
 ```sh
-make venv     # create .venv and install with dev extras
-make test     # unit tests + output-parity suite
-make run      # http://localhost:8000
-make flanks   # optional: build the offline Ensembl fallback tables (network, ~10 min)
-make test-ui  # browser tests (need Chromium)
+make venv       # test tooling (Python); needs Node.js >= 22 for the design core's tests
+make test       # oracle gate + divergence registry + Node unit tests + pipeline (+ browser tests)
+make run        # http://localhost:8000  (static/ with Range support)
+make flanks     # optional: build the offline Ensembl fallback tables (network, ~10 min, ~3 GB download)
+make test-ui    # only the browser tests (need Chromium)
 ```
+
+The tool itself needs none of that: any static file server will do for the page. Range support is
+only required for the optional offline tables (see below).
+
+## How it is put together
+
+```
+static/               the whole site; copy its contents to the web root
+  index.html style.css app.js         page, styles, UI (renders results; no sequence logic)
+  core/               the design core, plain ES modules shared by the page and the tests
+    sequence variants pam crrna attribution oligos design annotate export xlsx   the science
+    api.js            request validation, JSON shape of a design, CSV/XLSX downloads
+    ensembl.js        Ensembl REST client (browser fetch, typed errors, release probe)
+    flanks.js         offline tables, read with two range requests per lookup
+    target.js         bundled-first / Ensembl / outage fallback decision
+  data/               Cas12a variants, attribution rules, template cassettes (JSON)
+  flanks/             OPTIONAL offline tables, generated (gitignored): index.json + *.keys + *.rec
+  assets/ downloads/  figures, plasmid sequence zip, template list
+  config.json         site settings (analytics off by default)
+pipeline/             builds flanks/ from the Ensembl FTP site (Python, build time only)
+tools/                design.mjs (CLI over the core), serve.py (dev server), check_deploy.mjs, lookup.mjs
+tests/                pytest: oracle gate (drives the JS core through tests/jscore.py), Node unit tests
+reference/            runs the legacy Shiny app as the oracle and captures the golden fixtures
+deploy/               nginx-static.conf, Dockerfile
+```
+
+The oligo sequences are the product, so the core has one implementation and the oracle gate points at
+it: `tests/test_parity.py` replays 51 golden cases captured from the legacy app through
+`tools/design.mjs` and requires every difference to be explained by a registered divergence
+(`tests/divergences.py`). Scripted use is the same CLI (`echo '{"op":"design","body":{...}}' | node tools/design.mjs`)
+or `import { designJson } from './static/core/api.js'`.
 
 ## Deployment
 
-One process, no database. Either
+Copy the contents of `static/` to the web root of any web server. Two deployments are supported:
+
+| | size | transcripts | needs |
+|---|---|---|---|
+| **Ensembl only** | ~5 MB | from `rest.ensembl.org` (a lookup is two calls) | any static server |
+| **With offline tables** | ~73 MB | bundled table when it is the current Ensembl release (no network), Ensembl otherwise, bundled table again when Ensembl is down | a server that honours **HTTP Range** on `flanks/` |
+
+For the second, run `make flanks` first (it writes `static/flanks/`), then deploy. With nginx use
+`deploy/nginx-static.conf` — it documents the one trap that matters:
+
+> **gzip and byte ranges do not mix.** nginx cannot serve a range of a response it compresses on the
+> fly, so with `gzip on` for `flanks/` it silently answers `200` with the whole file (up to 31 MB)
+> instead of `206` with the 8 KB / 121-byte slice the page asked for. The shipped config switches gzip
+> off for that directory only. The same applies to a CDN or reverse proxy in front: it must pass
+> `Range`/`Accept-Ranges`/`Content-Range` through untouched.
+
+Verify any deployment (checks the module MIME types, `206` with the exact slice and no
+`Content-Encoding` for every species):
 
 ```sh
-make flanks && make docker          # image with the offline tables baked in
-docker run -d -p 8000:8000 pcr-tagging
+make check-deploy URL=https://pcr-tagging.example.org/      # == node tools/check_deploy.mjs <url>
 ```
 
-or the systemd unit and nginx snippet in `deploy/` (the unit's header lists the install
-steps). The app calls Ensembl REST over HTTPS; if it is unreachable, transcript lookup
-answers from the bundled tables (human, mouse, rat, zebrafish, fruit fly) and says which
-Ensembl release they come from. Without `data/flanks` the app still runs but has no fallback.
-Nothing holds a websocket open, so proxies cannot "grey out" a session as with Shiny.
+Or as a container: `make flanks && make docker && docker run -p 8080:80 pcr-tagging`.
+
+Why the tables are laid out the way they are: each species has a sorted `*.keys` file (8 bytes per
+transcript) and a `*.rec` file (121 bytes per transcript: the 2-bit-packed 403-nt window plus the gene
+name). `index.json` carries every 1024th key, so a lookup binary-searches in memory, reads one 8 KB key
+block and one 121-byte record — two requests, ~8 KB, whichever species it is. Nothing else is ever
+downloaded, so a visitor who only looks up human genes never touches the mouse or fly files. Measured on
+Ensembl 116: 547,065 transcripts, 68 MB, ~65 ms per lookup through nginx, windows identical to live REST
+(75/75 random transcripts, 15 per species).
+
+The page calls `rest.ensembl.org` from the visitor's browser (Ensembl allows this: `access-control-allow-origin: *`),
+so the visitor's IP address goes to Ensembl, and an institutional block of that host affects the visitor,
+not the server. Add that to the privacy text. The bundled tables cover the five species when it happens.
 
 ## Analytics
 
-Off by default. Nothing is loaded and no cookie is set unless
-`PCRTAG_GA_MEASUREMENT_ID` is configured.
+Off by default. Nothing is loaded and no cookie is set unless `config.json` (next to `index.html`)
+contains a GA4 measurement id: `{ "ga_measurement_id": "G-XXXXXXXXXX" }`. The event hooks are
+`data-track` attributes in the page and are inert otherwise. If you enable it, the consent banner and
+privacy text must match, and a Content-Security-Policy needs `www.googletagmanager.com` (see the
+comments in `deploy/nginx-static.conf`).

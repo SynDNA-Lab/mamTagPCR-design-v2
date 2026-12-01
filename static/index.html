@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mammalian PCR tagging</title>
 <meta name="description" content="Online oligo design tool for CRISPR/Cas12a-assisted PCR tagging of mammalian genes.">
-<link rel="icon" type="image/png" href="/static/assets/s62.png">
+<link rel="icon" type="image/png" href="assets/s62.png">
 <script>
 /* Theme before first paint (no flash). Default is light; the stored choice is
    auto | light | dark. data-scheme is what the CSS keys on (the effective light/dark). */
@@ -18,16 +18,7 @@
   apply();
 })();
 </script>
-<link rel="stylesheet" href="/static/style.css">
-{% if ga_id %}
-<script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', '{{ ga_id }}');
-</script>
-{% endif %}
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -94,7 +85,7 @@
         <li>integration leads to destruction of the crRNA target site, thus preventing re-cleavage of the locus</li>
       </ul>
     </div>
-    <figure><img src="/static/assets/pcrtagging2.svg" alt="Scheme of the PCR tagging principle" loading="lazy"></figure>
+    <figure><img src="assets/pcrtagging2.svg" alt="Scheme of the PCR tagging principle" loading="lazy"></figure>
   </div>
 
   <hr>
@@ -120,7 +111,7 @@
         <li>Select/enrich positive cells</li>
       </ol>
     </div>
-    <figure><img src="/static/assets/s6.png" alt="Overview of the PCR tagging workflow" loading="lazy"></figure>
+    <figure><img src="assets/s6.png" alt="Overview of the PCR tagging workflow" loading="lazy"></figure>
   </div>
 </section>
 
@@ -147,6 +138,7 @@
           </div>
           <p id="ens-feedback" class="feedback" role="status" aria-live="polite"></p>
           <p class="small muted">Human, mouse, rat, zebrafish and fruit fly transcripts are also available offline: if Ensembl cannot be reached, the sequence is taken from a bundled table and the result says so.</p>
+          <p id="offline-note" class="small muted" aria-live="polite"></p>
         </div>
 
         <div id="seq-block">
@@ -159,14 +151,14 @@
           <p id="target-summary" class="small muted" aria-live="polite"></p>
         </div>
       </div>
-      <figure><img src="/static/assets/oligos_part.svg" alt="The M1 and M2 tagging oligos on the target locus" loading="lazy"></figure>
+      <figure><img src="assets/oligos_part.svg" alt="The M1 and M2 tagging oligos on the target locus" loading="lazy"></figure>
     </div>
 
     <div id="searchspace" hidden>
       <h3 class="hint">Search space: &plusmn;17 nt around the stop codon</h3>
       <div class="cols">
         <div id="searchspace-seq" class="mono scroll" aria-label="Sequence around the insertion site"></div>
-        <figure><img src="/static/assets/searchspace_c.png" alt="The confined search space" loading="lazy"></figure>
+        <figure><img src="assets/searchspace_c.png" alt="The confined search space" loading="lazy"></figure>
       </div>
       <p id="stopwarning" class="feedback error" role="alert"></p>
     </div>
@@ -202,7 +194,7 @@
           <p id="other-feedback" class="feedback error" role="alert"></p>
         </div>
       </div>
-      <figure><img src="/static/assets/crrna.svg" alt="Structure of the crRNA: direct repeat and spacer" loading="lazy"></figure>
+      <figure><img src="assets/crrna.svg" alt="Structure of the crRNA: direct repeat and spacer" loading="lazy"></figure>
     </div>
   </section>
   <hr>
@@ -225,7 +217,7 @@
         <p id="arm-feedback" class="feedback error" role="alert"></p>
         <p class="hint">The algorithm searches for possible PAM sites in the search space and generates the M1 and M2 tagging oligos as outlined in the image. Results update as you change the inputs.</p>
       </div>
-      <figure><img src="/static/assets/oligos.svg" alt="Layout of the M1 and M2 tagging oligos" loading="lazy"></figure>
+      <figure><img src="assets/oligos.svg" alt="Layout of the M1 and M2 tagging oligos" loading="lazy"></figure>
     </div>
   </section>
   <hr>
@@ -301,8 +293,8 @@
     <div>
       <h2 class="accent">List of template cassettes</h2>
       <p class="downloads">
-        <a class="button" href="/download/pMaCTag-sequences.zip" data-track="downloadseq">Download sequence files (.zip)</a>
-        <a class="button" href="/download/template_list.pdf" data-track="downloadtemplate">Download template list (.pdf)</a>
+        <a class="button" href="downloads/pMaCTag-sequences.zip" data-track="downloadseq">Download sequence files (.zip)</a>
+        <a class="button" href="downloads/template_list.pdf" data-track="downloadtemplate">Download template list (.pdf)</a>
       </p>
       <p class="hint">The pMaCTag plasmids are available at
         <a href="https://www.addgene.org/browse/article/28197017/" target="_blank" rel="noopener">Addgene</a> and at
@@ -310,7 +302,7 @@
         If you have any further questions, please feel free to contact the corresponding author,
         <a href="mailto:m.knop@zmbh.uni-heidelberg.de">Michael Knop.</a></p>
     </div>
-    <figure><img src="/static/assets/tags.svg" alt="Tags available in the template cassettes" loading="lazy"></figure>
+    <figure><img src="assets/tags.svg" alt="Tags available in the template cassettes" loading="lazy"></figure>
   </div>
   <div class="scroll"><table id="template-table" class="data">
     <caption class="sr">Template cassettes by tag and selection marker</caption>
@@ -404,7 +396,7 @@
 
 <!-- ===================================================================== Impressum -->
 <section id="tab-impressum" class="tab" hidden>
-  <figure><img src="/static/assets/impressum.png" alt="Impressum" loading="lazy"></figure>
+  <figure><img src="assets/impressum.png" alt="Impressum" loading="lazy"></figure>
   <p><a href="mailto:m.knop@zmbh.uni-heidelberg.de">m.knop (at) zmbh.uni-heidelberg.de</a><br>
      <a href="http://www.knoplab.de" target="_blank" rel="noopener">www.knoplab.de</a></p>
 </section>
@@ -414,6 +406,6 @@
 <footer class="wrap small muted">
   <p>Mammalian PCR tagging oligo design tool. Only for non-commercial, academic or research purposes.</p>
 </footer>
-<script src="/static/app.js" defer></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
