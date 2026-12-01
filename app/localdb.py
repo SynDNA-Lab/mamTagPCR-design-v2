@@ -87,6 +87,21 @@ class LocalDB:
     def __len__(self) -> int:
         return len(self._where)
 
+    def table_for(self, raw_id: str) -> SpeciesTable | None:
+        """The bundled table that holds this transcript, or None (also for malformed ids)."""
+        try:
+            hit = self._where.get(normalize_id(raw_id))
+        except ValueError:
+            return None
+        return hit[0] if hit else None
+
+    def gene_name(self, raw_id: str) -> str | None:
+        try:
+            hit = self._where.get(normalize_id(raw_id))
+        except ValueError:
+            return None
+        return hit[0].genes[hit[1]] if hit else None
+
     def species(self) -> list[dict]:
         return [{"slug": t.slug, "label": t.label, "assembly": t.assembly,
                  "release": t.release, "transcripts": len(t)} for t in self.tables]

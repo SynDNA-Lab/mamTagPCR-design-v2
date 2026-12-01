@@ -25,7 +25,12 @@ STOPS = {"TAA", "TAG", "TGA"}
 #: Stable transcript IDs: ENS + optional species code + T + 11 digits, or FlyBase's
 #: FBtr + 7 digits (``Drosophila melanogaster``); optionally followed by ``.version``.
 _ID = re.compile(r"^(ENS[A-Z]{0,6}T\d{11}|FBTR\d{7})(?:\.\d+)?$", re.IGNORECASE)
-_TX_NAME = re.compile(r"^(.+)-\d{3}$")
+#: Transcript display names: ``TOMM70-201`` (vertebrates) or ``CG10089-RE`` / ``sm-RAA`` (FlyBase).
+#: Without this the gene name costs a second lookup (measured: every fruit-fly transcript).
+_TX_NAME = re.compile(r"^(.+)-(?:\d{3}|R[A-Z]{1,2})$")
+RELEASE_TTL = 24 * 3600  # Ensembl releases ~3x a year
+RELEASE_RETRY = 60  # after a failed probe, do not ask again for this long
+RELEASE_TIMEOUT = 2.0
 
 
 class EnsemblError(Exception):
@@ -86,6 +91,7 @@ class Client:
         )
         self._retries = retries
         self._release: str | None = None
+        self._release_at = 0.0  # monotonic time of the last probe, successful or not
 
     # -- transport -------------------------------------------------------
     def _get(self, path: str, **params) -> httpx.Response:
@@ -120,16 +126,34 @@ class Client:
         return r.json()
 
     # -- API ---------------------------------------------------------------
-    def release(self) -> str | None:
-        """Current Ensembl release, fetched once per client (it changes ~3x a year)."""
-        if self._release is None:
-            try:
-                self._release = str(self._json("/info/data")["releases"][0])
-            except EnsemblError:
-                return None
+    def release_cached(self) -> str | None:
+        """The last known live release, never touching the network."""
         return self._release
 
-    def target(self, raw_id: str) -> Target:
+    def release(self) -> str | None:
+        """Current Ensembl release, re-checked after RELEASE_TTL.
+
+        One quick probe (2 s, no retries): the caller uses it to decide whether the bundled
+        tables are current, so it must never hold a request up. A failed probe is remembered
+        for RELEASE_RETRY seconds and the last known value (if any) is kept.
+        """
+        now = time.monotonic()
+        age = now - self._release_at
+        fresh = self._release is not None and age < RELEASE_TTL
+        recently_failed = self._release is None and self._release_at and age < RELEASE_RETRY
+        if fresh or recently_failed:
+            return self._release
+        self._release_at = now
+        try:
+            r = self._http.get("/info/data", params={"content-type": "application/json"},
+                               timeout=RELEASE_TIMEOUT)
+            if r.status_code == 200:
+                self._release = str(r.json()["releases"][0])
+        except (httpx.HTTPError, ValueError, KeyError, IndexError):
+            pass
+        return self._release
+
+    def target(self, raw_id: str, gene_hint: str | None = None) -> Target:
         tid = normalize_id(raw_id)
         tx = self._json(f"/lookup/id/{tid}", expand=1)
         if tx.get("object_type") != "Transcript":
@@ -160,7 +184,8 @@ class Client:
                 "Could not locate a complete STOP codon for this transcript; "
                 "please use the direct sequence input."
             )
-        return Target(seq, tid, self._gene_name(tx, tid), species, "ensembl", self.release())
+        gene = gene_hint or self._gene_name(tx, tid)
+        return Target(seq, tid, gene, species, "ensembl", self.release_cached() or self.release())
 
     def _gene_name(self, tx: dict, tid: str) -> str:
         """Gene symbol, without paying for a second lookup when avoidable.

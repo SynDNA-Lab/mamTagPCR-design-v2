@@ -236,3 +236,99 @@ def test_page_and_assets_are_served(client):
     import re
     for src in re.findall(r'(?:src|href)="(/static/[^"]+)"', html):
         assert client.get(src).status_code == 200, src
+
+
+# --- lookup speed: bundled first when the release matches -------------------------------------
+
+
+class _Counting:
+    """Mock Ensembl that counts every request, and reports a chosen live release."""
+
+    def __init__(self, release=116, down=False):
+        self.release, self.down, self.paths = release, down, []
+
+    def __call__(self, request):
+        self.paths.append(request.url.path)
+        if self.down:
+            return httpx.Response(503)
+        if request.url.path == "/info/data":
+            return httpx.Response(200, json={"releases": [self.release]})
+        return _ok(request)
+
+
+def test_current_bundled_table_answers_with_no_rest_lookup(bundled):
+    ens = _Counting(release=116)
+    with TestClient(create_app(Settings(), _ensembl(ens), bundled)) as c:
+        ens.paths.clear()
+        t = c.get("/api/target/ENST00000284320.5").json()
+    assert t["source"] == "bundled" and t["release"] == "116" and t["note"] is None
+    assert not [p for p in ens.paths if p.startswith(("/lookup", "/sequence"))], ens.paths
+
+
+def test_newer_live_release_wins_over_the_bundled_table(bundled):
+    ens = _Counting(release=117)
+    with TestClient(create_app(Settings(), _ensembl(ens), bundled)) as c:
+        t = c.get("/api/target/ENST00000284320").json()
+    assert t["source"] == "ensembl"
+    assert any(p.startswith("/lookup/id/ENST00000284320") for p in ens.paths)
+
+
+def test_unreachable_ensembl_serves_a_bundled_id_without_waiting_for_rest(bundled):
+    ens = _Counting(down=True)
+    with TestClient(create_app(Settings(), _ensembl(ens), bundled)) as c:
+        ens.paths.clear()
+        t = c.get("/api/target/ENST00000284320").json()
+    assert t["source"] == "bundled" and "unreachable" in t["note"]
+    assert not [p for p in ens.paths if p.startswith(("/lookup", "/sequence"))]
+
+
+def test_ids_that_are_not_bundled_still_use_rest_even_when_a_table_exists(bundled):
+    ens = _Counting(release=116)
+    with TestClient(create_app(Settings(), _ensembl(ens), bundled)) as c:
+        assert c.get("/api/target/ENST00000000999").status_code == 404
+    assert any(p.startswith("/lookup/id/ENST00000000999") for p in ens.paths)
+
+
+def test_forced_sources_ignore_the_release_logic(bundled):
+    ens = _Counting(release=116)
+    with TestClient(create_app(Settings(), _ensembl(ens), bundled)) as c:
+        ens.paths.clear()
+        assert c.get("/api/target/ENST00000284320?source=ensembl").json()["source"] == "ensembl"
+        assert c.get("/api/target/ENST00000284320?source=bundled").json()["source"] == "bundled"
+
+
+def test_release_probe_is_cached_and_not_repeated_per_request(bundled):
+    ens = _Counting(release=116)
+    with TestClient(create_app(Settings(), _ensembl(ens), bundled)) as c:
+        for _ in range(5):
+            c.get("/api/target/ENST00000284320")
+    assert ens.paths.count("/info/data") <= 1
+
+
+def test_config_reports_the_live_release(bundled):
+    with TestClient(create_app(Settings(), _ensembl(_Counting(release=116)), bundled)) as c:
+        c.get("/api/target/ENST00000284320")  # makes sure the probe has run
+        assert c.get("/api/config").json()["ensembl_release"] == "116"
+
+
+def test_target_suggests_a_safe_name(client):
+    t = client.get("/api/target/ENST00000284320").json()
+    assert t["suggested_name"] == "TOMM70"
+
+
+def test_seamless_m2_rows_parallel_the_confined_rows_and_come_from_the_exporter(client):
+    from app import export
+    from app.design import Request, design
+    d = client.post("/api/design", json=BODY).json()
+    assert len(d["seamless_m2"]) == len(d["confined"])
+    exported = [r for r in d["seamless"] if r[0].startswith("M2*")]
+    for row, plain, rec in zip(d["seamless_m2"], d["confined"], exported):
+        assert row["name"] == rec[0] and row["sequence"] == rec[1] and f'{row["length"]} nt' == rec[2]
+        assert row["annotation"] == plain["annotation"] and row["pam"] == plain["pam"]
+        assert row["name"].startswith("M2*") and row["rank"] == plain["rank"]
+    # and the arm they point at is the one M3 carries
+    t = TARGETS["tomm70"]
+    m3 = next(r for r in d["seamless"] if r[0].startswith("M3_"))[1].replace("*", "")
+    arm = next(s for s in d["confined"][0]["annotation"]["segments"] if s["kind"] == "homology3")
+    from app.sequence import reverse_complement
+    assert m3.startswith(reverse_complement(t[arm["start"]:arm["end"]]))

@@ -41,6 +41,16 @@
     if (t) track(t.dataset.track);
   });
 
+  /* ----------------------------------------------------------------- theme */
+  function syncThemeButtons() {
+    const cur = document.documentElement.dataset.theme;
+    for (const b of $$('[data-theme-set]')) b.setAttribute('aria-pressed', String(b.dataset.themeSet === cur));
+  }
+  for (const b of $$('[data-theme-set]')) {
+    b.addEventListener('click', () => { window.pcrtagSetTheme(b.dataset.themeSet); syncThemeButtons(); });
+  }
+  syncThemeButtons();
+
   /* ------------------------------------------------------------------ tabs */
   function showTab() {
     const want = location.hash.replace('#', '');
@@ -54,7 +64,7 @@
   window.addEventListener('hashchange', () => { showTab(); window.scrollTo(0, 0); });
 
   /* ---------------------------------------------------------------- state */
-  const state = { config: null, target: '', row: null, design: null, seq: 0, abort: null, timer: null, templates: false };
+  const state = { nameTouched: false, config: null, target: '', row: null, design: null, seq: 0, abort: null, timer: null, templates: false };
 
   const cleanSeq = (s) => s.replace(/\s+/g, '').toUpperCase();
   function targetProblem(s) {
@@ -142,13 +152,18 @@
       const t = await api('/api/target/' + encodeURIComponent(id));
       $('#inp-target').value = t.sequence;
       $('#target-feedback').textContent = '';
-      const where = t.source === 'ensembl' ? 'Ensembl' : 'bundled offline table';
-      const rel = t.release ? ` (release ${t.release})` : '';
-      fb.textContent = `${t.gene_name} · ${t.transcript_id} · ${t.species.replace('_', ' ')} · source: ${where}${rel}`;
+      const where = t.source === 'ensembl' ? 'Ensembl REST' : 'bundled table';
+      const rel = t.release ? `, Ensembl release ${t.release}` : '';
+      fb.textContent = `${t.gene_name} \u00b7 `;
+      fb.append(h('a', { href: 'https://www.ensembl.org/id/' + encodeURIComponent(t.transcript_id), target: '_blank', rel: 'noopener', text: t.transcript_id }),
+        ` \u00b7 ${t.species.replace('_', ' ')} \u00b7 source: ${where}${rel}`);
       fb.classList.add(t.note ? 'error' : 'ok');
       if (t.note) fb.append(h('br'), t.note);
-      const gn = $('#genename');
-      if (gn.value === 'GENE' && /^[\w.\-]+$/.test(t.gene_name)) gn.value = t.gene_name;
+      // STEP 2 follows the transcript, unless the user has typed a name of their own
+      if (!state.nameTouched || !$('#genename').value.trim()) {
+        $('#genename').value = t.suggested_name;
+        state.nameTouched = false;
+      }
       setTarget(t.sequence, `${t.sequence.length} nt, ${gc(t.sequence)}% GC`);
     } catch (e) {
       fb.textContent = e.message; fb.classList.add('error');
@@ -160,6 +175,7 @@
     $('input[name=inputmethod][value=sequence]').checked = true; showInputMethod();
     $('#inp-target').value = ex.target;
     $('#genename').value = ex.genename;
+    state.nameTouched = false;
     $('#inp-ensembl').value = ex.transcript;
     $('#target-feedback').textContent = '';
     setTarget(ex.target, `${ex.target.length} nt, ${gc(ex.target)}% GC – ${ex.genename} (${ex.transcript})`);
@@ -349,27 +365,23 @@
       ? 'If still zero oligos are predicted, you are interested in one of the rare genes without a PAM site nearby (< 0.5%). Go ahead and keep on increasing the search space, or watch out for new Cas12a (Cpf1) variants (STEP 3).'
       : '';
 
-    // seamless: M2*, then the generic M1/M3/M4 oligos
-    const recs = d.seamless.filter((r) => r[0]);
-    const m2s = recs.filter((r) => r[0].startsWith('M2*'));
-    const fixed = recs.filter((r) => !r[0].startsWith('M2*')).map((r) => [r[0], r[1], r[2]]);
+    // seamless: the generic M1/M3/M4 oligos, then the M2* rows (selectable like M2: same 3'-arm)
+    const fixed = d.seamless.filter((r) => r[0] && !r[0].startsWith('M2*')).map((r) => [r[0], r[1], r[2]]);
     clear($('#seamless-fixed')).append(simpleTable(fixed));
-    const sm = clear($('#seamless-m2'));
-    if (m2s.length) {
-      sm.append(h('div', { class: 'scroll' }, h('table', { class: 'data' },
-        h('thead', {}, h('tr', {}, COLS.map((c) => h('th', { scope: 'col' }, c)))),
-        h('tbody', {}, m2s.map((r) => h('tr', { class: r[3].endsWith('*') ? 'starred' : '' },
-          h('td', { class: 'num', text: r[3] }), h('td', { class: 'name', text: r[0] }), h('td', { class: 'seq' }, r[1], copyButton(r[1])),
-          h('td', { class: 'num', text: r[2] }), h('td', { class: 'crrna', text: r[4] }),
-          h('td', { class: 'cpf', text: r[5] }), h('td', { class: 'mono', text: r[6] }), h('td', { text: r[7] })))))));
-    } else sm.append(h('p', { class: 'empty', text: 'No PAM sites found in the +/- 17 nt search space.' }));
+    const sm = clear($('#seamless-m2')), smt = m2Table(d.seamless_m2, false);
+    if (smt) sm.append(smt); else sm.append(h('p', { class: 'empty', text: 'No PAM sites found in the +/- 17 nt search space.' }));
 
-    // keep the duplex in sync: show the first row by default
-    const first = d.confined[0] || (ext ? d.extended[0] : null);
+    // keep the duplex in sync with the visible method: show its first row by default
+    const seamless = method === 'seamless';
+    const list = seamless ? d.seamless_m2 : (d.confined.length ? d.confined : (ext ? d.extended : []));
+    const first = list[0];
     if (first) {
-      const rowEl = $('#out-fueller tbody tr.pick, #ext-table tbody tr.pick');
-      selectRow(first, rowEl, !d.confined.includes(first), true);
+      const rowEl = $(seamless ? '#seamless-m2 tbody tr.pick' : '#out-fueller tbody tr.pick, #ext-table tbody tr.pick');
+      selectRow(first, rowEl, !seamless && !d.confined.includes(first), true);
     } else $('#duplex-panel').hidden = true;
+    $('#schematic').dataset.method = method;
+    // the seamless export has only the confined search space, so its extension control is moot
+    $('#ext-controls').hidden = seamless;
   }
 
   /* ------------------------------------------------------- duplex figure */
@@ -414,7 +426,9 @@
     const rel = (i) => (i - 200 >= 0 ? '+' : '−') + Math.abs(i - 200);
     $('#duplex-caption').textContent =
       `${r.name} · ${r.cpf} · PAM ${r.pam} (${r.window}) · showing ${rel(lo)} to ${rel(hi - 1)} nt relative to the first base of the stop codon`;
-    $('#duplex-panel').hidden = $('input[name=method]:checked').value !== 'fueller';
+    const seamless = $('input[name=method]:checked').value === 'seamless';
+    $('#k-arm').textContent = seamless ? "3'-homology arm (carried by M3)" : "3'-homology arm (carried by M2)";
+    $('#duplex-panel').hidden = false;
   }
 
   /* ------------------------------------------------------------ downloads */
@@ -477,6 +491,7 @@
     $('#inp-ensembl').addEventListener('keydown', (e) => { if (e.key === 'Enter') getEnsembl(); });
     $('#btn-example').addEventListener('click', loadExample);
     $('#inp-target').addEventListener('input', onTargetInput);
+    $('#genename').addEventListener('input', () => { state.nameTouched = true; });
     for (const id of ['genename', 'fiveha', 'threeha', 'phospho', 'n-ps', 'use-ext', 'ext-n', 'inp-pam', 'inp-dr', 'inp-name']) {
       $('#' + id).addEventListener('input', onForm);
     }

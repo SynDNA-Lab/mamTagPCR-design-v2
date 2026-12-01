@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,6 +51,8 @@ def create_app(settings: Settings | None = None, client: ensembl.Client | None =
         else:
             log.warning("no bundled flank tables in data/flanks -- run `make flanks`; "
                         "transcript lookup has no offline fallback until then")
+        # Warm the live-release probe off the request path: the first lookup then pays nothing.
+        threading.Thread(target=app.state.ensembl.release, daemon=True).start()
         app.state.templates = Environment(
             loader=FileSystemLoader(STATIC), autoescape=select_autoescape(["html"])
         )

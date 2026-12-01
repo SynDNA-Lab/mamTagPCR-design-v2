@@ -3,6 +3,7 @@
    M4 turquoise, PAM aquamarine (extended: violet-red), protospacer orange, STOP crimson. */
 
 :root {
+  color-scheme: light;
   --bg: #ffffff;
   --fg: #1c2530;
   --muted: #5b6673;
@@ -23,14 +24,20 @@
   --focus: #0b5cad;
   --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #12161b; --fg: #e4e9ee; --muted: #9aa6b2; --hint: #5cc3e8; --accent: #ff7a8e;
-    --line: #2d3641; --panel: #1a2028; --link: #7ab6ff; --err: #ff7b88;
-    --m1: #62d062; --m2: #7da6ff; --m3: #4ec3f0; --m4: #3ed1c3;
-    --pam: #3fd2b3; --pam-ext: #ff7fae; --spacer: #ffa24d; --stop: #ff7b88; --focus: #7ab6ff;
-  }
+/* Dark scheme: keyed on data-scheme (the effective light/dark, set by the pre-paint script in
+   index.html from the Auto/Light/Dark choice). Default is light. */
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --bg: #12161b; --fg: #e4e9ee; --muted: #a8b3bf; --hint: #6cc9ec; --accent: #ff8a9b;
+  --line: #34404d; --panel: #1a2028; --link: #86bcff; --err: #ff8590;
+  --m1: #62d062; --m2: #7da6ff; --m3: #4ec3f0; --m4: #3ed1c3;
+  --pam: #3fd2b3; --pam-ext: #ff7fae; --spacer: #ffa24d; --stop: #ff8590; --focus: #86bcff;
 }
+/* The legacy figures are black line art on a transparent background: give them a paper
+   surface in the dark scheme so they stay legible. */
+:root[data-scheme="dark"] figure img { background: #fff; padding: 10px; border-radius: 8px; }
+:root[data-scheme="dark"] button, :root[data-scheme="dark"] a.button { color: #0b1117; }
+:root[data-scheme="dark"] button.secondary { color: var(--link); }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -57,7 +64,13 @@ h3 { font-size: 1.1rem; margin: 1.4em 0 .4em; }
 
 /* header + tabs */
 .top { border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .top h1 { font-size: 1.25rem; margin: 10px 0 0; }
+.theme { display: inline-flex; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.theme button { background: transparent; color: var(--fg); border: 0; border-radius: 0; padding: 4px 12px; font-size: .85rem; }
+.theme button + button { border-left: 1px solid var(--line); }
+.theme button[aria-pressed="true"] { background: var(--link); color: #fff; }
+:root[data-scheme="dark"] .theme button[aria-pressed="true"] { color: #0b1117; }
 #tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px 0 0; -webkit-overflow-scrolling: touch; }
 #tabs a {
   white-space: nowrap; text-decoration: none; color: var(--fg); padding: 8px 14px;
@@ -100,7 +113,6 @@ button, a.button {
   font: inherit; cursor: pointer; text-decoration: none; display: inline-block;
   background: var(--link); color: #fff; border: 1px solid transparent; border-radius: 6px; padding: 8px 16px;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button, :root:not([data-theme="light"]) a.button { color: #0b1117; } }
 button.secondary { background: transparent; color: var(--link); border-color: var(--link); }
 button:disabled { opacity: .5; cursor: not-allowed; }
 .feedback { min-height: 1.4em; margin: 6px 0; font-size: .9rem; }
@@ -164,3 +176,13 @@ tr.starred td { color: var(--muted); }
   td.seq { min-width: 12em; }
 }
 @media print { .top, .downloads, #ext-controls { display: none; } }
+
+/* STEP 5 scheme: the two-panel PNG (Seamless on top, Standard below, separated by an all-white
+   band at rows 459-481 of 2069x912) shows only the panel of the selected method. */
+.schematic {
+  width: 100%; max-width: 1000px; margin: 8px 0 4px; background: #fff url(/static/assets/PCR_tagging_schemas.png) no-repeat;
+  background-size: 100% auto; border: 1px solid var(--line); border-radius: 6px;
+}
+.schematic[data-method="seamless"] { aspect-ratio: 2069 / 459; background-position: top; }
+.schematic[data-method="fueller"] { aspect-ratio: 2069 / 430; background-position: bottom; }
+code { font-family: var(--mono); font-size: .9em; }

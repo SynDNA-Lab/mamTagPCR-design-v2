@@ -22,7 +22,7 @@ from .design import Design, Request as DesignRequest
 from .design import Row, design
 from .localdb import LocalDB
 from .pam import DEFAULT_EXT
-from .sequence import SequenceError
+from .sequence import SequenceError, safe_name
 from .variants import DATA
 from .variants import load as load_variants
 
@@ -99,17 +99,30 @@ def _row(d: Design, r: Row, rank: int) -> dict:
 def serialise(d: Design) -> dict:
     req = d.request
     n = len(d.confined)
+    confined = [_row(d, r, i) for i, r in enumerate(d.confined, 1)]
+    # Seamless M2* rows are derived from the M2 rows in export.seamless_records (the single
+    # source of those sequences); zip them back onto the confined rows by position so each
+    # carries its annotation. The 3'-arm is identical: it is M2's arm in the standard method
+    # and M3's arm in the seamless method.
+    records = export.seamless_records(d)
+    m2star = [r for r in records if r[0].startswith("M2*")]
+    assert len(m2star) == len(confined), "seamless M2* rows must parallel the confined rows"
+    seamless_m2 = [
+        {**row, "name": rec[0], "sequence": rec[1], "length": int(rec[2].split()[0])}
+        for row, rec in zip(confined, m2star)
+    ]
     return {
         "genename": req.genename,
         "m1": {"name": f"M1_{req.genename}", "sequence": d.m1, "length": len(d.m1) - req.ps},
-        "confined": [_row(d, r, i) for i, r in enumerate(d.confined, 1)],
+        "confined": confined,
         "extended": [_row(d, r, i + n) for i, r in enumerate(d.extended, 1)],
         "skipped": [
             {"strand": s.hit.strand, "pam": s.hit.pam, "slot": s.hit.slot, "available": s.available}
             for s in d.skipped
         ],
         # Header-less rows of the seamless export (M2*, M1, M3, M4), for the second method tab.
-        "seamless": export.seamless_records(d),
+        "seamless": records,
+        "seamless_m2": seamless_m2,
         "warnings": list(d.warnings),
         "target": req.target,
     }
@@ -132,6 +145,7 @@ def config(request: Request) -> dict:
         "direct_repeats": {k: v["rna"] for k, v in _json("attribution_rules.json")["direct_repeats"].items()},
         "example": _json("example.json"),
         "offline_species": request.app.state.local.species(),
+        "ensembl_release": request.app.state.ensembl.release_cached(),
         "ga_measurement_id": request.app.state.settings.ga_measurement_id,
     }
 
@@ -146,9 +160,12 @@ def target(transcript_id: str, request: Request,
            source: Literal["auto", "ensembl", "bundled"] = "auto") -> dict:
     """The 403-nt window around a transcript's STOP codon.
 
-    ``auto`` asks Ensembl REST and, only when the service is unreachable, falls back to the
-    bundled table. The answer always names its source and Ensembl release, so a design is
-    never silently based on a different annotation than the one the user expects.
+    ``auto`` answers from the bundled table when it is the same Ensembl release as the live
+    service (no network at all; the windows were verified identical to REST), and otherwise
+    asks Ensembl REST, falling back to the bundled table only when the service is
+    unreachable. Every answer names its source and release, so a design is never silently
+    based on a different annotation than the one the user expects. ``ensembl`` / ``bundled``
+    force one side.
     """
     client: ensembl.Client = request.app.state.ensembl
     local: LocalDB = request.app.state.local
@@ -156,6 +173,16 @@ def target(transcript_id: str, request: Request,
     try:
         if source == "bundled":
             t = local.target(transcript_id)
+        elif source == "auto" and (table := local.table_for(transcript_id)) is not None:
+            live = client.release()  # one quick, cached probe
+            if live is not None and live == table.release:
+                t = local.target(transcript_id)  # current: no REST call needed
+            elif live is None:
+                t = local.target(transcript_id)
+                note = ("Ensembl REST is unreachable right now; this sequence comes from the "
+                        f"bundled table (Ensembl release {t.release}).")
+            else:  # the live service is newer than the table: freshness wins
+                t = client.target(transcript_id, gene_hint=local.gene_name(transcript_id))
         else:
             try:
                 t = client.target(transcript_id)
@@ -179,7 +206,8 @@ def target(transcript_id: str, request: Request,
         raise HTTPException(422, str(e)) from e
     except ensembl.EnsemblUnavailable as e:
         raise HTTPException(503, "Ensembl is not reachable right now.") from e
-    return {**asdict(t), "note": note}
+    return {**asdict(t), "note": note,
+            "suggested_name": safe_name(t.gene_name, fallback=t.transcript_id)}
 
 
 @router.post("/design")

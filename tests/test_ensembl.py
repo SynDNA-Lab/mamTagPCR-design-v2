@@ -153,3 +153,65 @@ def test_live_tomm70_matches_legacy_example():
     """Live check: Ensembl REST reproduces the target the legacy app ships as its example."""
     t = E.Client().target("ENST00000284320.5")
     assert t.sequence == TOMM70_SEQ
+
+
+@pytest.mark.parametrize("display,gene", [
+    ("TOMM70-201", "TOMM70"), ("CG10089-RE", "CG10089"), ("sm-RAA", "sm"), ("Son-RA", "Son"),
+    ("si:ch211-107o10.3-201", "si:ch211-107o10.3"),
+])
+def test_gene_name_is_derived_without_a_second_lookup(display, gene):
+    calls = []
+
+    def h(req):
+        calls.append(req.url.path)
+        if req.url.path.startswith("/lookup/id/ENST"):
+            d = json.loads((FIX / "ENST00000284320.lookup.json").read_text())
+            d["display_name"] = display
+            return httpx.Response(200, json=d)
+        return _ok(req)
+
+    t = _client(h).target("ENST00000284320")
+    assert t.gene_name == gene
+    assert not any(p.startswith("/lookup/id/ENSG") for p in calls), calls
+
+
+def test_gene_hint_skips_the_name_derivation_entirely():
+    calls = []
+
+    def h(req):
+        calls.append(req.url.path)
+        return _ok(req)
+
+    assert _client(h).target("ENST00000284320", gene_hint="HINTED").gene_name == "HINTED"
+
+
+def test_release_probe_is_one_quick_call_with_a_ttl(monkeypatch):
+    n = {"calls": 0}
+
+    def h(req):
+        if req.url.path == "/info/data":
+            n["calls"] += 1
+            return httpx.Response(200, json={"releases": [116]})
+        return httpx.Response(404)
+
+    c = _client(h)
+    assert c.release_cached() is None
+    assert c.release() == "116" and c.release() == "116" and n["calls"] == 1
+    clock = {"t": 0.0}
+    monkeypatch.setattr(E.time, "monotonic", lambda: clock["t"])
+    c._release_at = 0.0
+    clock["t"] = E.RELEASE_TTL + 1
+    c.release()
+    assert n["calls"] == 2  # re-checked after the TTL
+
+
+def test_failed_release_probe_is_remembered_briefly():
+    n = {"calls": 0}
+
+    def h(req):
+        n["calls"] += 1
+        return httpx.Response(503)
+
+    c = _client(h)
+    assert c.release() is None and c.release() is None
+    assert n["calls"] == 1  # not hammered during an outage

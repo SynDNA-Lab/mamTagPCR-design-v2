@@ -1,11 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light" data-scheme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mammalian PCR tagging</title>
 <meta name="description" content="Online oligo design tool for CRISPR/Cas12a-assisted PCR tagging of mammalian genes.">
 <link rel="icon" type="image/png" href="/static/assets/s62.png">
+<script>
+/* Theme before first paint (no flash). Default is light; the stored choice is
+   auto | light | dark. data-scheme is what the CSS keys on (the effective light/dark). */
+(function () {
+  var d = document.documentElement, mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null, pref = 'light';
+  try { var t = localStorage.getItem('pcrtag-theme'); if (t === 'auto' || t === 'light' || t === 'dark') pref = t; } catch (e) {}
+  function apply() { d.dataset.theme = pref; d.dataset.scheme = pref === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : pref; }
+  window.pcrtagSetTheme = function (p) { pref = p; try { localStorage.setItem('pcrtag-theme', p); } catch (e) {} apply(); };
+  if (mq && mq.addEventListener) mq.addEventListener('change', apply);
+  apply();
+})();
+</script>
 <link rel="stylesheet" href="/static/style.css">
 {% if ga_id %}
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
@@ -22,7 +34,14 @@
 
 <header class="top">
   <div class="wrap">
-    <h1>Mammalian PCR tagging</h1>
+    <div class="brand">
+      <h1>Mammalian PCR tagging</h1>
+      <div class="theme" role="group" aria-label="Colour theme">
+        <button type="button" data-theme-set="auto" title="Follow the system setting">Auto</button>
+        <button type="button" data-theme-set="light">Light</button>
+        <button type="button" data-theme-set="dark">Dark</button>
+      </div>
+    </div>
     <nav aria-label="Sections" id="tabs">
       <a href="#what" data-tab="what">What is PCR tagging?</a>
       <a href="#tool" data-tab="tool">Online oligo design tool</a>
@@ -120,7 +139,8 @@
         </fieldset>
 
         <div id="ens-block">
-          <p class="hint"><label for="inp-ensembl">Please enter the <a href="https://www.ensembl.org/Help/View?id=151" target="_blank" rel="noopener">Ensembl transcript ID</a> of your target:</label></p>
+          <p class="hint"><label for="inp-ensembl">Please enter the Ensembl transcript ID of your target
+            (e.g. <code>ENST00000284320</code>, <code>ENSMUST&hellip;</code>, <code>ENSDART&hellip;</code>, <code>FBtr0070000</code>; a <code>.version</code> suffix is fine):</label></p>
           <div class="row">
             <input id="inp-ensembl" type="text" placeholder="ENSTXXXXXXXXXXX" size="22" autocomplete="off" spellcheck="false" data-track="inp_ensembl">
             <button type="button" id="btn-ens">Get sequence</button>
@@ -220,6 +240,9 @@
       <label><input type="radio" name="method" value="seamless" data-track="method"> Seamless PCR tagging</label>
     </fieldset>
 
+    <div id="schematic" class="schematic" role="img" data-method="fueller"
+         aria-label="Scheme of the selected PCR tagging method: which oligos are used and how the cassette integrates"></div>
+
     <div id="notes"></div>
 
     <div id="out-fueller">
@@ -244,7 +267,7 @@
     <div id="duplex-panel" hidden>
       <h3 class="hint">Target direct and reverse strand with <span class="k-pam">PAM</span> and <span class="k-spacer">target</span>,
         <span class="cut-legend">&#9660;&#9650;</span> Cas12a (Cpf1) cleavage sites, <span class="k-stop">stop codon</span>,
-        <span class="k-h3">3'-homology arm</span></h3>
+        <span class="k-h3" id="k-arm">3'-homology arm</span></h3>
       <p class="small muted" id="duplex-caption"></p>
       <div id="duplex" class="mono scroll" tabindex="0"></div>
     </div>
@@ -335,7 +358,6 @@
     <p><em>We suggest pipetting on ice and pre-heating the PCR machine or hot start.</em></p>
     <p><em>We found that all polymerases work well using the buffer conditions and amplification above.</em></p>
   </div>
-  <figure><img src="/static/assets/PCR_tagging_schemas.png" alt="Schemes of the PCR tagging strategies" loading="lazy"></figure>
 </section>
 
 <!-- ========================================================================== About -->

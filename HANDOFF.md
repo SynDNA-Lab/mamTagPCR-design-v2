@@ -130,6 +130,20 @@ TOMM70 example exactly. `Translation.start/end` INCLUDE the STOP codon; window i
 - New legacy findings logged on the way: D22 (a long 3'-arm aborts the legacy result),
   D23 (nothing checks the STOP codon).
 
+## Second round (first hands-on feedback)
+
+- Theme: opens **light**, Auto/Light/Dark toggle in the header (stored in `localStorage`, applied
+  before first paint); dark mode puts the black-line-art figures on a white backdrop.
+- Lookups: `/api/target` answers from the bundled table, with no REST call, when its release equals
+  the live one (probe cached 24 h, 2 s timeout); a newer live release or an unbundled id goes to REST.
+  ~0.06 s measured for human/fly/zebrafish. Fly transcript names (`CG10089-RE`) no longer cost a
+  second lookup. The name follows the transcript and is sanitised (`safe_name`): 5,209 zebrafish and
+  463 fly gene names used to be rejected by the name pattern.
+- STEP 5 shows only the selected method's half of `PCR_tagging_schemas.png` (CSS crop at the
+  all-white band, rows 459-481), and the duplex stays visible for seamless (M3 carries the same
+  3'-arm; `seamless_m2` rows zip onto `confined`). The dead `Help/View?id=151` link is gone; the
+  retrieved id links to `https://www.ensembl.org/id/<ID>` (could not be verified from the sandbox).
+
 ## Next steps
 
 1. **Awaiting the lab** — #1 `direct*` arm start (+200 in use) and #12 `MCCC`

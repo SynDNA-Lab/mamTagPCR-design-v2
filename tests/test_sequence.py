@@ -72,3 +72,33 @@ def test_2bit_rejects_ambiguous():
 def test_unpack_too_short():
     with pytest.raises(SequenceError):
         unpack_2bit(b"\x00", 9)
+
+
+@pytest.mark.parametrize("name,fallback,want", [
+    ("TOMM70", "ENST1", "TOMM70"),
+    ("si:ch211-107o10.3", "ENSDART1", "si_ch211-107o10.3"),
+    ("su(w[a])", "FBtr1", "su_w_a"),
+    ("l(1)sc", "FBtr2", "l_1_sc"),
+    ("  spaced name  ", "X", "spaced_name"),
+    (None, "ENSRNOT00000039993", "ENSRNOT00000039993"),
+    ("", "FBtr0070000", "FBtr0070000"),
+    ("(((", "ENST9", "ENST9"),
+    ("A" * 100, "X", "A" * 60),
+])
+def test_safe_name(name, fallback, want):
+    from app.sequence import safe_name
+    assert safe_name(name, fallback) == want
+
+
+def test_every_bundled_gene_name_becomes_a_valid_design_name():
+    """The real tables: 5,209 zebrafish and 463 fly names used to fail the name pattern."""
+    import re
+    from app.localdb import LocalDB
+    from app.sequence import safe_name
+    db = LocalDB.load()
+    if not len(db):
+        pytest.skip("no bundled tables (make flanks)")
+    pat = re.compile(r"^[\w.\-]+$")
+    for t in db.tables:
+        for tid, g in zip(t.ids, t.genes):
+            assert pat.match(safe_name(g, fallback=tid)), (t.slug, tid, g)

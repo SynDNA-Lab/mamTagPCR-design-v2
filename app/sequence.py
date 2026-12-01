@@ -74,6 +74,20 @@ def validate_pattern(pattern: str) -> str:
     return pattern
 
 
+def safe_name(name: str | None, fallback: str = "GENE", limit: int = 60) -> str:
+    """A name usable in oligo names and file names: ``[A-Za-z0-9_.-]`` only.
+
+    Gene symbols are not always that tame -- zebrafish ``si:ch211-107o10.3`` and fly
+    ``su(w[a])`` (5,209 and 463 transcripts in the bundled tables) -- while the design
+    request accepts only the safe alphabet. Runs of other characters become one ``_``.
+    """
+    for candidate in (name, fallback):
+        cleaned = re.sub(r"[^A-Za-z0-9_.\-]+", "_", (candidate or "").strip()).strip("_")[:limit]
+        if cleaned:
+            return cleaned
+    return "GENE"
+
+
 MIN_DR_LEN = 11  # the legacy UI required nchar(direct repeat) > 10
 
 
