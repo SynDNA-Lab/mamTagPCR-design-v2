@@ -112,8 +112,9 @@ not the server. Add that to the privacy text. The bundled tables cover the five 
 ## Template cassette list
 
 `static/data/templates.json` is the single source of the list of template cassettes (tag, reference, sizes,
-Addgene and plasmids.eu ids). The **Template cassettes** tab renders it, and
-`static/downloads/template_list.pdf` is generated from it:
+Addgene and plasmids.eu ids, and the `citation` of the publication that describes the cassettes). The
+**Template cassettes** tab renders the list, and
+`static/downloads/template_list.pdf` is generated from it (A4, two pages, the citation printed under the table and linked to its DOI):
 
 ```sh
 pip install -e ".[docs]"      # reportlab (part of the dev extra)

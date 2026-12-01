@@ -15,10 +15,11 @@ import pytest
 pymupdf = pytest.importorskip("pymupdf")
 pytest.importorskip("reportlab")
 
-from tools.make_template_list import build  # noqa: E402
+from tools.make_template_list import build, initials_name  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 COMMITTED = ROOT / "static" / "downloads" / "template_list.pdf"
+A4 = (595.28, 841.89)
 DATA = json.loads((ROOT / "static" / "data" / "templates.json").read_text())
 T = DATA["templates"]
 SEL = ("markerless", "zeocin", "puromycin")
@@ -48,6 +49,8 @@ def _check_header(words, label, n):
 def _check(path: Path):
     doc = pymupdf.open(path)
     assert len(doc) == 2
+    for page in doc:  # A4, in points
+        assert (round(page.rect.width, 1), round(page.rect.height, 1)) == (round(A4[0], 1), round(A4[1], 1))
     for n, (key, label, url_key) in enumerate((("addgene", "Addgene", "addgene_url"), ("plasmids_eu", "plasmids.eu", "plasmids_eu_url"))):
         page = doc[n]
         words = _words(page)
@@ -61,9 +64,16 @@ def _check(path: Path):
         for t in T:
             for s in SEL:
                 assert str(t["size_bp"][s]) in text and t[key][s]["name"] in text
-        # -- links: a reference link per tag and a registry link per plasmid, 4 per row
+        # -- the citation of the publication, pulled from templates.json, with a DOI link
+        cite = DATA["citation"]
+        flat = " ".join(text.split())
+        assert "Please cite:" in flat and cite["title"] in flat and f"doi:{cite['doi']}" in flat
+        assert ", ".join(initials_name(a) for a in cite["authors"]) in flat
+        assert f"{cite['journal']} {cite['volume']}({cite['issue']}): {cite['article']} ({cite['year']})" in flat
+        # -- links: a reference link per tag and a registry link per plasmid, 4 per row, plus the DOI
         uris = [l["uri"] for l in page.get_links()]
         want = [u for t in T for u in [t["reference"]] + [DATA[url_key].replace("{id}", t[key][s]["id"]) for s in SEL]]
+        want.append(cite["url"])
         assert sorted(uris) == sorted(want), f"links on page {n + 1} differ from templates.json"
         _check_header(words, label, n)
 
@@ -84,3 +94,9 @@ def test_the_site_and_the_pdf_spell_every_tag_the_same_way():
     for page in doc:
         words = {w[4] for w in _words(page)}
         assert {t["tag"] for t in T if " " not in t["tag"]} <= words
+
+
+def test_initials_are_derived_from_the_full_names():
+    assert initials_name("Julia D. Knopf") == "Knopf JD"
+    assert initials_name("Marius K. Lemberg") == "Lemberg MK"
+    assert initials_name("Michael Knop") == "Knop M"

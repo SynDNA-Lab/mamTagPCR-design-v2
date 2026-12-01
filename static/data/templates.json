@@ -1,5 +1,5 @@
 {
- "_comment": "Template cassettes, restructured from the legacy templatedata.rds (cells were pre-baked <a href> HTML). URLs: https://www.addgene.org/<id>/ and https://www.plasmids.eu/plasmid/viewPlasmid/<id>/",
+ "_comment": "Template cassettes, restructured from the legacy templatedata.rds (cells were pre-baked <a href> HTML). URLs: https://www.addgene.org/<id>/ and https://www.plasmids.eu/plasmid/viewPlasmid/<id>/ The citation is printed in template_list.pdf (make template-list).",
  "addgene_url": "https://www.addgene.org/{id}/",
  "plasmids_eu_url": "https://www.plasmids.eu/plasmid/viewPlasmid/{id}/",
  "templates": [
@@ -1261,5 +1261,28 @@
     }
    }
   }
- ]
+ ],
+ "citation": {
+  "authors": [
+   "Julia Fueller",
+   "Konrad Herbst",
+   "Matthias Meurer",
+   "Krisztina Gubicza",
+   "Bahtiyar Kurtulmus",
+   "Julia D. Knopf",
+   "Daniel Kirrmaier",
+   "Benjamin Buchmuller",
+   "Gislene Pereira",
+   "Marius K. Lemberg",
+   "Michael Knop"
+  ],
+  "title": "CRISPR/Cas12a-assisted PCR tagging of mammalian genes",
+  "journal": "J Cell Biol",
+  "year": 2020,
+  "volume": "219",
+  "issue": "6",
+  "article": "e201910210",
+  "doi": "10.1083/jcb.201910210",
+  "url": "https://doi.org/10.1083/jcb.201910210"
+ }
 }
