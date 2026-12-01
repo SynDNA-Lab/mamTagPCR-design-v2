@@ -203,6 +203,7 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 .so-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .so-head h3 { margin: .2rem 0; font-size: 1rem; }
 .so-sep { color: var(--muted); }
+.so-selected { font-weight: 600; }
 #so-name { font-family: var(--mono); font-weight: 500; }
 #so-toggle { padding: 2px 12px; font-size: .8rem; }
 .so-legend { margin: .2rem 0 .4rem; }

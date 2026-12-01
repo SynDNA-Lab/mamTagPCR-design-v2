@@ -638,7 +638,8 @@ def test_the_selected_oligo_box_has_the_intuitive_title(page):
     page.click("#btn-example")
     page.wait_for_selector("#duplex .dgrid")
     title = page.inner_text("#so-title")
-    assert title.startswith("Oligo-dependent search space targeting") and "M2_TOMM70_" in title
+    assert title.startswith("Oligo-dependent search space targeting")
+    assert "Selected oligo: M2_TOMM70_" in title  # the label stays in front of the oligo name
 
 
 def test_the_label_columns_never_wrap_and_are_never_overlapped_at_any_scroll_position(page):
