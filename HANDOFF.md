@@ -15,7 +15,7 @@ reference oracle.
 **Stack (branch `static-build`)**: a purely static site. HTML/CSS/ES modules in `static/`; the design
 core is JavaScript (`static/core/`), run in the browser and by the test gate under Node; Python is
 only build tooling (`pipeline/`) and the pytest harness. No server process, no database. The
-FastAPI app is on `main`; this branch deleted it so the oligos are produced by exactly one
+FastAPI app is on `master`; this branch deleted it so the oligos are produced by exactly one
 implementation (the legacy app's worst defect was building each oligo twice, in two places).
 
 ## Decisions already made (do not relitigate)
@@ -93,7 +93,7 @@ browser against it all five species resolve in ~65 ms with only `/info/data` goi
 also caught a real bug on first run: `static/style.css` had mode 0600 and nginx answered 403, so the
 Dockerfile now does `chmod -R a+rX`.
 
-**What changed against `main`.** No `/api`: the page calls the core directly (`designJson`,
+**What changed against `master`.** No `/api`: the page calls the core directly (`designJson`,
 `exportFile`, `lookupTarget`). XLSX is written in the browser by `core/xlsx.js` (a minimal OOXML + ZIP
 writer using `CompressionStream`). Ensembl is called with plain GETs (content type in the query string)
 so no CORS preflight; `Retry-After` is unreadable from JS, so 429 back-off is a fixed schedule. Analytics
@@ -103,7 +103,7 @@ are enabled via `static/config.json` instead of an environment variable. Scripte
 ## Next steps
 
 1. **Awaiting the lab** — #1 `direct*` arm start (+200 in use) and #12 `MCCC`; evidence in `BUGFIX-LOG.md`.
-2. **Decide between `main` (FastAPI) and `static-build`.** The static branch is simpler to host and
+2. **Decide between `master` (FastAPI) and `static-build`.** The static branch is simpler to host and
    cannot go down with an app server; the cost is that the visitor's browser talks to Ensembl and the
    HTTP API is gone. Both pass the same oracle gate.
 3. Before go-live: update the About tab (the update log ends in 2022), check template links and downloads,
