@@ -222,20 +222,22 @@ import { SOURCES, lookupTarget } from './core/target.js';
   // strands, the +/-17 nt PAM search window in teal and the stop codon in red/bold.
   const SS = { lo: 200 - 27, hi: 203 + 27, window: 17 };
 
-  /** Two lines (direct / reverse strand) of runs coloured by classOf(i); consecutive equal classes share a span. */
+  /** Two lines (direct / reverse strand): a 5'/3' mark at the left, the sequence in coloured runs, and the
+   *  "direct / reverse strand" label at the right. Both labels stick to the edges of a scrolled box. */
   function strandPair(t, lo, hi, classOf) {
     const line = (bottom) => {
-      const row = h('div', { class: 'ssline' });
+      const seq = h('span', { class: 'ssseq' });
       let cls = null, run = '';
-      const flush = () => { if (run) row.append(h('span', { class: cls || undefined, text: run })); run = ''; };
+      const flush = () => { if (run) seq.append(h('span', { class: cls || undefined, text: run })); run = ''; };
       for (let i = lo; i < hi; i++) {
         const c = classOf(i);
         if (c !== cls) { flush(); cls = c; }
         run += bottom ? (COMP[t[i]] || 'N') : t[i];
       }
       flush();
-      row.append(h('span', { class: 'sslabel', text: bottom ? ' - reverse strand' : ' - direct strand' }));
-      return row;
+      return h('div', { class: 'ssline' },
+        h('span', { class: 'sslab-l', text: bottom ? "3'" : "5'" }), seq,
+        h('span', { class: 'sslab-r', text: bottom ? '- reverse strand' : '- direct strand' }));
     };
     return [line(false), line(true)];
   }
@@ -489,28 +491,36 @@ import { SOURCES, lookupTarget } from './core/target.js';
 
   /**
    * The strands are character rows on a shared 1ch grid -- bars, arrow row, top strand, bottom strand,
-   * arrow row -- so nothing is positioned outside its row and nothing can be clipped. Legacy conventions:
-   * PAM teal (violet-red in the extended space), target orange, stop codon bold, ▼ above the top strand at
-   * the left cut and ▲ below the bottom strand at the right cut, the 5-nt overhang underlined on both
-   * strands, and a one-character gap in the bottom strand at the left cut and in the top strand after the
-   * right cut, which is how the legacy figure draws the offset between the two cuts.
+   * arrow row -- so nothing is positioned outside its row and nothing can be clipped.
+   * Cas12a cuts the two strands at different places (the PAM strand 18 nt, the other strand 23 nt after the
+   * PAM), which gives the 5-nt overhang. Each strand is therefore drawn with a one-character gap exactly at
+   * ITS OWN cut, with the arrow in that gap: top strand at the left cut (▼), bottom strand at the right cut
+   * (▲). Between the cuts the strands are offset by that one character; outside they line up again.
+   * Conventions: PAM teal (violet-red in the extended space), target orange, stop codon bold, overhang
+   * underlined, the 5'/3' homology arm shaded behind the nucleotides on both strands.
    */
   function renderDuplex(r, isExt) {
     const t = state.target, a = r.annotation, [lo, hi] = a.view;
     const seg = Object.fromEntries(a.segments.map((x) => [x.kind, x]));
     const left = Math.min(a.cut_pam_strand, a.cut_other_strand), right = Math.max(a.cut_pam_strand, a.cut_other_strand);
-    const W = hi - lo + 1; // one extra column: the gap
-    const colTop = (i) => (i - lo) + (i >= right ? 1 : 0) + 1; // grid columns are 1-based
-    const colBot = (i) => (i - lo) + (i >= left ? 1 : 0) + 1;
+    const W = hi - lo + 1; // one extra column per strand: its gap
+    const colTop = (i) => (i - lo) + (i >= left ? 1 : 0) + 1; // grid columns are 1-based; top strand: gap at the left cut
+    const colBot = (i) => (i - lo) + (i >= right ? 1 : 0) + 1; // bottom strand: gap at the right cut
+    const gapTop = left - lo + 1, gapBot = right - lo + 1;
     const inSeg = (x, i) => i >= x.start && i < x.end;
     const grid = (...kids) => h('div', { class: 'dgrid', style: `grid-template-columns: repeat(${W}, 1ch)` }, ...kids);
-    const cell = (col, text, cls, extra = {}) => h('span', { class: 'dc ' + (cls || ''), style: `grid-column: ${col}`, text, ...extra });
-    const row = (label, g, cls = '') => h('div', { class: 'drow ' + cls }, h('span', { class: 'dlab', text: label }), g);
+    const cell = (col, text, cls, extra = {}) => h('span', { class: 'dc ' + (cls || ''), style: `grid-column: ${col}; grid-row: 1`, text, ...extra });
+    const row = (label, g, cls = '', rlabel = '') => h('div', { class: 'drow ' + cls },
+      h('span', { class: 'dlab', text: label }), g, h('span', { class: 'drlab', text: rlabel }));
 
     const strand = (bottom) => {
       const pamHere = (seg.pam.strand === '-') === bottom;
       const col = bottom ? colBot : colTop;
-      const cells = [];
+      const shade = (kind) => { // the homology arm, shaded behind the nucleotides (and over the strand's gap, if inside)
+        const x = seg[kind];
+        return h('span', { class: 'dshade dshade-' + kind, style: `grid-column: ${col(x.start)} / ${col(x.end - 1) + 1}; grid-row: 1` });
+      };
+      const cells = [shade('homology5'), shade('homology3')];
       for (let i = lo; i < hi; i++) {
         const cls = [];
         if (inSeg(seg.stop, i)) cls.push('o-stop');
@@ -531,10 +541,10 @@ import { SOURCES, lookupTarget } from './core/target.js';
 
     const wrap = h('div', { class: 'dwrap' },
       row('', grid(bar('homology5', `5'HA ${state.body.five_ha} nt`), bar('homology3', arm3))),
-      row('', grid(cell(colTop(left), '▼', 'darr', { 'data-cut': '' })), 'drow-arrow'),
-      row("5'", strand(false)),
-      row("3'", strand(true)),
-      row('', grid(cell(colBot(right), '▲', 'darr')), 'drow-arrow'));
+      row('', grid(cell(gapTop, '\u25BC', 'darr', { 'data-cut': '' })), 'drow-arrow'),
+      row("5'", strand(false), '', '- direct strand'),
+      row("3'", strand(true), '', '- reverse strand'),
+      row('', grid(cell(gapBot, '\u25B2', 'darr')), 'drow-arrow'));
     clear($('#duplex')).append(wrap);
 
     const rel = (i) => (i - 200 >= 0 ? '+' : '−') + Math.abs(i - 200);

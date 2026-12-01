@@ -304,10 +304,11 @@ def test_search_space_is_57_nt_with_17_plus_17_in_teal_on_both_strands(page):
     page.wait_for_selector("#searchspace-seq .ssline")
     lines = page.locator("#searchspace-seq .ssline")
     assert lines.count() == 2
-    for i, label in enumerate((" - direct strand", " - reverse strand")):
+    for i, (left, right) in enumerate((("5'", "- direct strand"), ("3'", "- reverse strand"))):
         line = lines.nth(i)
-        assert line.locator(".sslabel").inner_text() == label
-        strand = line.inner_text().removesuffix(label)
+        assert line.locator(".sslab-l").inner_text() == left  # the 5'/3' mark at the left, like the selected-oligo diagram
+        assert line.locator(".sslab-r").inner_text() == right  # the strand label at the right
+        strand = line.locator(".ssseq").inner_text()
         assert len(strand) == 57  # 10 + 17 + 3 + 17 + 10
         teal = "".join(line.locator(".ss-teal").all_inner_texts())
         assert len(teal) == 34  # 17 upstream + 17 downstream
@@ -324,6 +325,9 @@ def test_extended_search_space_is_shown_in_violet_red_with_the_chosen_size(page)
     ext = page.locator("#ext-space .ssline")
     assert len("".join(ext.nth(0).locator(".ss-ext").all_inner_texts())) == 50
     assert len("".join(ext.nth(1).locator(".ss-ext").all_inner_texts())) == 50
+    # the same labelling as the other two displays: 5'/3' at the left, direct/reverse strand at the right
+    assert [ext.nth(i).locator(".sslab-l").inner_text() for i in range(2)] == ["5'", "3'"]
+    assert [ext.nth(i).locator(".sslab-r").inner_text() for i in range(2)] == ["- direct strand", "- reverse strand"]
     page.fill("#ext-n", "30")
     page.wait_for_function("document.querySelector('#ext-space .ssline .ss-ext').innerText.length === 30")
     assert page.is_visible("#ext-out img[src$='searchspace_e.png']")
@@ -405,6 +409,27 @@ def _check_diagram(page, pam, window, *, extended):
     assert top.locator(".o-overhang").count() == 5 and bottom.locator(".o-overhang").count() == 5
     arrows = page.locator("#duplex .darr")
     assert [arrows.nth(i).inner_text() for i in range(2)] == ["\u25BC", "\u25B2"]
+    # labels: 5'/3' at the left and "direct / reverse strand" at the right of the sequence, as in the search-space panels
+    assert [rows.nth(i).locator(".dlab").inner_text() for i in (2, 3)] == ["5'", "3'"]
+    assert [rows.nth(i).locator(".drlab").inner_text() for i in (2, 3)] == ["- direct strand", "- reverse strand"]
+    # each strand has its one-character gap exactly at ITS OWN cut, with that strand's arrow in the gap
+    cols = page.evaluate("""() => {
+      const col = (el) => +/grid-column:\\s*(\\d+)/.exec(el.getAttribute('style'))[1];
+      const strand = (row) => { const g = row.querySelector('.dgrid'); const W = g.style.gridTemplateColumns.match(/repeat\\((\\d+)/)[1] | 0;
+        const used = new Set([...g.querySelectorAll('.dc')].map(col)); const gaps = []; for (let c = 1; c <= W; c++) if (!used.has(c)) gaps.push(c); return gaps; };
+      const rows = document.querySelectorAll('#duplex .drow'), arrows = document.querySelectorAll('#duplex .darr');
+      return { top: strand(rows[2]), bottom: strand(rows[3]), arrowTop: col(arrows[0]), arrowBottom: col(arrows[1]) };
+    }""")
+    assert cols["top"] == [cols["arrowTop"]] and cols["bottom"] == [cols["arrowBottom"]], cols
+    assert cols["arrowBottom"] - cols["arrowTop"] == 5  # the 5-nt overhang separates the two cuts
+    # the homology arms are shaded behind the nucleotides on BOTH strands: exactly arm-length letters inside each shade
+    for strand_row in (top, bottom):
+        for kind, n in (("homology5", 90), ("homology3", 55)):
+            sh = strand_row.locator(f".dshade-{kind}")
+            assert sh.count() == 1
+            a, b = page.evaluate("""(el) => { const m = /grid-column:\\s*(\\d+)\\s*\\/\\s*(\\d+)/.exec(el.getAttribute('style')); return [+m[1], +m[2]]; }""", sh.element_handle())
+            inside = page.evaluate("""([row, a, b]) => [...row.querySelectorAll('.dc')].filter(e => { const c = +/grid-column:\\s*(\\d+)/.exec(e.getAttribute('style'))[1]; return c >= a && c < b; }).length;""", [strand_row.element_handle(), a, b])
+            assert inside == n, (kind, inside, n)
     # stagger: the top arrow is left of the bottom arrow (left cut / right cut), whichever strand carries the PAM
     a, b = (arrows.nth(i).bounding_box() for i in range(2))
     assert a["x"] < b["x"]

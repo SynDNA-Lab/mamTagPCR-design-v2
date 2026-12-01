@@ -119,9 +119,14 @@ teal on both strands (the legacy app coloured the downstream 17 nt only on the r
 violet-red with `searchspace_e.png`. The selected-oligo diagram is a sticky bottom panel built from character
 rows on a 1ch CSS grid (bars for the 5'/3' arm, arrow rows, strands) so nothing can be clipped: the previous
 version drew the cut arrows with absolutely positioned pseudo-elements inside an `overflow:auto` box, which
-clipped them, and its window excluded the 5' arm (`annotate.view` now includes both arms). The legacy stagger
-is reproduced: gap in the bottom strand at the left cut, in the top strand after the right cut, overhang
-underlined, ▼ top-left / ▲ bottom-right.
+clipped them, and its window excluded the 5' arm (`annotate.view` now includes both arms). Each strand is drawn with a one-character gap exactly at its own cut, with that strand's arrow in the gap
+(top strand ▼ at the left cut, bottom strand ▲ at the right cut), so the strands are offset by one column
+across the 5-nt overhang and line up again outside it; an earlier version put the gaps at the other strand's
+cut, which looked wrong against the arrows. The homology arms are shaded behind the nucleotides on both
+strands (grid items overlapping in one row, so PAM/target colours are untouched) and drawn as labelled bars.
+All three strand displays (STEP 1, the extended search space, the selected oligo) carry 5'/3' marks at the
+left and "- direct strand" / "- reverse strand" labels at the right; both stay in view (sticky) when the box
+is scrolled.
 
 ## Next steps
 

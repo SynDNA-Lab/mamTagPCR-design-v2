@@ -178,7 +178,12 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 
 /* --- search-space panels (STEP 1 and the extended search space) --- */
 .ss { font-size: .9rem; padding: .3rem 0; }
-.ssline { white-space: pre; line-height: 1.55; }
+.ss { overflow-x: auto; }
+.ssline { display: flex; white-space: pre; line-height: 1.55; width: max-content; min-width: 100%; }
+.ssseq { flex: 0 0 auto; }
+/* 5'/3' mark at the left, "direct / reverse strand" at the right; both stay in view when the box is scrolled */
+.sslab-l, .dlab { flex: 0 0 3ch; color: var(--muted); position: sticky; left: 0; background: var(--bg); z-index: 2; }
+.sslab-r, .drlab { color: var(--fg); position: sticky; right: 0; background: var(--bg); padding-left: 1ch; z-index: 2; }
 .ss-teal { color: var(--pam); }
 .ss-ext { color: var(--pam-ext); }
 .ss-stop { color: var(--stop); font-weight: 700; }
@@ -197,14 +202,18 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 .so-legend { margin: .2rem 0 .4rem; }
 .so-arrow { font-size: .85em; }
 .so-key { font-weight: 600; }
-.so-key-arm5 { color: var(--c-arm5); } .so-key-arm3 { color: var(--c-arm3); }
+.so-key { padding: 0 .3em; border-radius: 2px; }
+.so-key-arm5 { color: var(--c-arm5); background: color-mix(in srgb, var(--c-arm5) 22%, transparent); }
+.so-key-arm3 { color: var(--c-arm3); background: color-mix(in srgb, var(--c-arm3) 24%, transparent); }
 #duplex { overflow-x: auto; overflow-y: hidden; padding: .1rem 0 .3rem; }
 .dwrap { position: relative; width: max-content; font-size: .95rem; }
 .drow { display: flex; align-items: flex-start; min-height: 1.45em; }
-.dlab { flex: 0 0 3ch; color: var(--muted); }
 .dgrid { display: grid; line-height: 1.45; }
-.dc { white-space: pre; text-align: center; }
-.darr { transform: translateX(-50%); font-size: .9em; line-height: 1; color: var(--fg); }
+.dc { white-space: pre; text-align: center; position: relative; z-index: 1; }
+.dshade { align-self: stretch; z-index: 0; border-radius: 2px; }
+.dshade-homology5 { background: color-mix(in srgb, var(--c-arm5) 24%, transparent); }
+.dshade-homology3 { background: color-mix(in srgb, var(--c-arm3) 26%, transparent); }
+.darr { font-size: .9em; line-height: 1; color: var(--fg); }
 .o-pam { color: var(--pam); font-weight: 700; }
 .o-pam.ext { color: var(--pam-ext); }
 .o-target { color: var(--spacer); font-weight: 700; }
