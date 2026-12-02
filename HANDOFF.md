@@ -139,7 +139,10 @@ is scrolled.
    cannot go down with an app server; the cost is that the visitor's browser talks to Ensembl and the
    HTTP API is gone. Both pass the same oracle gate.
 3. Before go-live: update the About tab (the update log ends in 2022), check template links and downloads,
-   add the Ensembl-from-the-browser sentence to the privacy text, decide GA.
+   decide GA. The privacy statement (Impressum & Privacy tab, EN/DE) is DONE as a draft: it must be reviewed by the
+   university DPO and the 8 `<mark class="todo">` placeholders filled (`make check-release` fails until then).
+   Logging/retention/usage stats: README "Logging and usage statistics (nginx)"; `tests/test_privacy_statement.py`
+   keeps statement and config in sync.
 4. Seamless + extended search space is deliberately not offered (legacy excludes it; M3 would differ per
    site) — needs a lab decision before anyone implements it.
 5. Out of scope, later: `pMaCTag-2A-*` cassettes and the 5'-biotin toggle.

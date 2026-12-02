@@ -254,3 +254,11 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 .schematic[data-method="seamless"] { aspect-ratio: 2069 / 459; background-position: top; }
 .schematic[data-method="fueller"] { aspect-ratio: 2069 / 430; background-position: bottom; }
 code { font-family: var(--mono); font-size: .9em; }
+
+/* privacy statement */
+.legal details { border-top: 1px solid var(--line); padding: .6rem 0; }
+.legal summary { cursor: pointer; font-size: 1.05rem; }
+.legal h3 { font-size: 1rem; margin: 1.1em 0 .3em; }
+.legal p, .legal li { max-width: 78ch; }
+mark.todo { background: #fff3b0; color: #5a4a00; padding: 0 .25em; border-radius: 3px; }
+:root[data-scheme="dark"] mark.todo { background: #5b4b00; color: #ffe9a0; }

@@ -39,7 +39,7 @@
       <a href="#templates" data-tab="templates">Template cassettes</a>
       <a href="#pcr" data-tab="pcr">Cassette PCR</a>
       <a href="#about" data-tab="about">About</a>
-      <a href="#impressum" data-tab="impressum">Impressum</a>
+      <a href="#impressum" data-tab="impressum">Impressum &amp; Privacy</a>
     </nav>
   </div>
 </header>
@@ -443,12 +443,147 @@
   <figure><img src="assets/impressum.png" alt="Impressum" loading="lazy"></figure>
   <p><a href="mailto:m.knop@zmbh.uni-heidelberg.de">m.knop (at) zmbh.uni-heidelberg.de</a><br>
      <a href="http://www.knoplab.de" target="_blank" rel="noopener">www.knoplab.de</a></p>
+
+  <div id="privacy" class="legal">
+  <h2 class="accent">Privacy statement</h2>
+  <p class="small muted">Last updated: 02.12.2026. A German version follows below (<a href="#privacy-de" data-anchor>Datenschutzerklärung</a>).</p>
+
+  <details open>
+    <summary><strong>English</strong></summary>
+
+    <h3>1. Who is responsible</h3>
+    <p>Responsible for the processing of personal data on this website within the meaning of Art. 4(7) GDPR is
+      <mark class="todo">Universität Heidelberg, Körperschaft des öffentlichen Rechts, Grabengasse 1, 69117 Heidelberg, represented by its Rector [verify the university's standard wording]</mark>.
+      The website is operated by Prof. Dr. Michael Knop, Zentrum für Molekulare Biologie der Universität Heidelberg (ZMBH) &ndash; KnopLab,
+      Im Neuenheimer Feld 282, 69120 Heidelberg, Germany, <a href="mailto:m.knop@zmbh.uni-heidelberg.de">m.knop (at) zmbh.uni-heidelberg.de</a>.</p>
+    <p>Data protection officer of Heidelberg University: <mark class="todo">[name and contact address of the university's data protection officer]</mark>.</p>
+
+    <h3>2. In short</h3>
+    <p>This website has no user accounts, sets no cookies, loads no advertising and no third-party scripts, fonts or trackers, and does not use web
+      analytics. <strong>The sequences and names you enter, the oligos that are computed and the files you download never leave your browser:</strong>
+      the design is calculated on your own computer.</p>
+
+    <h3>3. Server log files</h3>
+    <p>When you open this website, the web server (nginx) writes one line per requested file to a log file. This line contains:</p>
+    <ul>
+      <li>your IP address in <strong>shortened form</strong> (IPv4: the last block is replaced by 0; IPv6: only the first 32 bits are kept) &ndash; the full address is never written,</li>
+      <li>date and time of the request,</li>
+      <li>the HTTP method, the name of the requested file (without any query string) and the protocol version,</li>
+      <li>the HTTP status code and the number of bytes sent,</li>
+      <li>the website you came from, as a host name only (no path, no query),</li>
+      <li>the identification of your browser (user agent).</li>
+    </ul>
+    <p><strong>Purposes:</strong> secure and stable operation, error analysis, defence against misuse, and anonymous usage statistics (number of page views,
+      downloads of the template list and of the plasmid sequences, and use of the offline transcript tables). <strong>Legal basis:</strong> Art. 6(1)(f) GDPR &ndash;
+      our legitimate interest in operating a freely available scientific tool securely and in being able to show how often it is used.</p>
+    <p><strong>Storage period:</strong> the log files are deleted after 30 days. Only anonymous, aggregated figures (for example, page views per day) are kept for longer.
+      The error log of the web server is restricted to critical errors, so it is practically empty. Log files are not combined with other data and are not passed on to third parties.</p>
+    <p>Because the calculation takes place in your browser, the log files do <em>not</em> show which sequences or genes you look at, how often you start a design, or which result files you create.</p>
+
+    <h3>4. Data stored in your browser</h3>
+    <p>If you choose a colour theme (Auto / Light / Dark), your choice is stored in your browser's local storage (key <code>pcrtag-theme</code>) so that it is remembered next time.
+      This is a setting you requested, it is never sent to our server, and you can delete it at any time in your browser settings. No consent is required for it
+      (&sect; 25(2) no. 2 TDDDG). There are no cookies.</p>
+
+    <h3>5. Retrieval of transcripts from Ensembl</h3>
+    <p>If you click <em>Get sequence</em> to retrieve a transcript by its Ensembl ID, your browser contacts the Ensembl REST service (<code>rest.ensembl.org</code>) directly. Ensembl is run by the European
+      Molecular Biology Laboratory&ndash;European Bioinformatics Institute (EMBL-EBI, Hinxton, United Kingdom). That service receives <strong>your full IP address</strong> and the transcript ID you entered; we do not
+      receive or store this data and have no influence on it. Please see the privacy notice of EMBL-EBI (<a href="https://www.ebi.ac.uk/" target="_blank" rel="noopener">www.ebi.ac.uk</a>).
+      Legal basis on our side: Art. 6(1)(f) GDPR (providing the function you asked for). The transfer to the United Kingdom is covered by
+      <mark class="todo">[the European Commission's adequacy decision for the United Kingdom &ndash; verify that it is currently in force]</mark>.
+      If you paste your own 403 nt sequence instead, your browser does not contact Ensembl.</p>
+    <p>For some species an offline transcript table is delivered by this server. A lookup in it requests two small parts of a file from our server (see section 3) and nothing else; if the table is not
+      current, or if the transcript is not in it, your browser asks Ensembl as described above.</p>
+
+    <h3>6. Links to other websites</h3>
+    <p>This website links to Addgene, plasmids.eu, Ensembl, doi.org, journals and other sites. Data is only exchanged with those sites when you click a link; their own privacy statements apply.</p>
+
+    <h3>7. Hosting</h3>
+    <p>The website is hosted on a server operated by <mark class="todo">[operator of the web server, e.g. ZMBH IT / University Computing Centre, Germany]</mark>. The server may be used by
+      its administrators for operation and security; no personal data is transferred to third countries by this website itself, except for the Ensembl retrieval in section 5 that you start yourself.</p>
+
+    <h3>8. Your rights</h3>
+    <p>You have the right to access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18) and data portability (Art. 20), and the right to
+      <strong>object</strong> to processing based on Art. 6(1)(f) GDPR on grounds relating to your particular situation (Art. 21). Because log lines contain only shortened addresses, we can usually
+      not assign them to you. To exercise your rights, contact the address in section 1. You also have the right to lodge a complaint with a supervisory authority; for Heidelberg University this is
+      the State Commissioner for Data Protection and Freedom of Information of Baden-W&uuml;rttemberg (Der Landesbeauftragte f&uuml;r den Datenschutz und die Informationsfreiheit Baden-W&uuml;rttemberg,
+      Lautenschlagerstra&szlig;e 20, 70173 Stuttgart).</p>
+    <p>There is no automated decision-making and no profiling. Providing your data is not required by law or contract; without the log lines the website cannot be delivered.</p>
+
+    <h3>9. Changes</h3>
+    <p>We adapt this statement when the website or the legal situation changes. The current version is the one published here.</p>
+  </details>
+
+  <details id="privacy-de">
+    <summary><strong>Deutsch</strong> &ndash; Datenschutzerkl&auml;rung</summary>
+
+    <h3>1. Verantwortlicher</h3>
+    <p>Verantwortlicher f&uuml;r die Verarbeitung personenbezogener Daten auf dieser Website im Sinne von Art. 4 Nr. 7 DSGVO ist
+      <mark class="todo">die Universit&auml;t Heidelberg, K&ouml;rperschaft des &ouml;ffentlichen Rechts, Grabengasse 1, 69117 Heidelberg, vertreten durch die Rektorin / den Rektor [Standardformulierung der Universit&auml;t pr&uuml;fen]</mark>.
+      Betrieben wird die Website von Prof. Dr. Michael Knop, Zentrum f&uuml;r Molekulare Biologie der Universit&auml;t Heidelberg (ZMBH) &ndash; KnopLab, Im Neuenheimer Feld 282, 69120 Heidelberg,
+      <a href="mailto:m.knop@zmbh.uni-heidelberg.de">m.knop (at) zmbh.uni-heidelberg.de</a>.</p>
+    <p>Datenschutzbeauftragte(r) der Universit&auml;t Heidelberg: <mark class="todo">[Name und Kontaktadresse der/des Datenschutzbeauftragten]</mark>.</p>
+
+    <h3>2. Kurz gesagt</h3>
+    <p>Diese Website hat keine Benutzerkonten, setzt keine Cookies, l&auml;dt keine Werbung und keine Skripte, Schriften oder Tracker Dritter und verwendet keine Webanalyse.
+      <strong>Die von Ihnen eingegebenen Sequenzen und Namen, die berechneten Oligos und die heruntergeladenen Dateien verlassen Ihren Browser nicht:</strong> die Berechnung erfolgt auf Ihrem eigenen Rechner.</p>
+
+    <h3>3. Server-Logdateien</h3>
+    <p>Beim Aufruf der Website schreibt der Webserver (nginx) f&uuml;r jede angeforderte Datei eine Zeile in eine Logdatei. Sie enth&auml;lt:</p>
+    <ul>
+      <li>Ihre IP-Adresse in <strong>gek&uuml;rzter Form</strong> (IPv4: der letzte Block wird durch 0 ersetzt; IPv6: nur die ersten 32 Bit bleiben erhalten) &ndash; die vollst&auml;ndige Adresse wird nie gespeichert,</li>
+      <li>Datum und Uhrzeit der Anfrage,</li>
+      <li>die HTTP-Methode, den Namen der angeforderten Datei (ohne Query-String) und die Protokollversion,</li>
+      <li>den HTTP-Statuscode und die Anzahl der gesendeten Bytes,</li>
+      <li>die Website, von der Sie kommen, nur als Hostname (ohne Pfad und Query),</li>
+      <li>die Kennung Ihres Browsers (User-Agent).</li>
+    </ul>
+    <p><strong>Zwecke:</strong> sicherer und stabiler Betrieb, Fehleranalyse, Abwehr von Missbrauch sowie anonyme Nutzungsstatistik (Anzahl der Seitenaufrufe, Downloads der Template-Liste und der Plasmidsequenzen,
+      Nutzung der Offline-Transkripttabellen). <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO &ndash; unser berechtigtes Interesse, ein frei verf&uuml;gbares wissenschaftliches Werkzeug sicher zu betreiben und
+      seine Nutzung belegen zu k&ouml;nnen.</p>
+    <p><strong>Speicherdauer:</strong> Die Logdateien werden nach 30 Tagen gel&ouml;scht. L&auml;nger aufbewahrt werden nur anonyme, aggregierte Zahlen (z.&nbsp;B. Seitenaufrufe pro Tag). Das Fehlerprotokoll des Webservers ist auf kritische
+      Fehler beschr&auml;nkt und damit praktisch leer. Die Logdateien werden nicht mit anderen Daten zusammengef&uuml;hrt und nicht an Dritte weitergegeben.</p>
+    <p>Da die Berechnung in Ihrem Browser stattfindet, zeigen die Logdateien <em>nicht</em>, welche Sequenzen oder Gene Sie betrachten, wie oft Sie eine Berechnung starten oder welche Ergebnisdateien Sie erzeugen.</p>
+
+    <h3>4. Im Browser gespeicherte Daten</h3>
+    <p>Wenn Sie ein Farbschema w&auml;hlen (Auto / Light / Dark), wird Ihre Auswahl im lokalen Speicher Ihres Browsers abgelegt (Schl&uuml;ssel <code>pcrtag-theme</code>), damit sie beim n&auml;chsten Besuch erhalten bleibt.
+      Das ist eine von Ihnen gew&uuml;nschte Einstellung, sie wird nie an unseren Server &uuml;bertragen und kann jederzeit in den Browsereinstellungen gel&ouml;scht werden. Eine Einwilligung ist daf&uuml;r nicht erforderlich
+      (&sect; 25 Abs. 2 Nr. 2 TDDDG). Es werden keine Cookies verwendet.</p>
+
+    <h3>5. Abruf von Transkripten bei Ensembl</h3>
+    <p>Wenn Sie mit <em>Get sequence</em> ein Transkript &uuml;ber seine Ensembl-ID abrufen, kontaktiert Ihr Browser den Ensembl-REST-Dienst (<code>rest.ensembl.org</code>) direkt. Ensembl wird vom European Molecular Biology
+      Laboratory&ndash;European Bioinformatics Institute (EMBL-EBI, Hinxton, Vereinigtes K&ouml;nigreich) betrieben. Dieser Dienst erh&auml;lt <strong>Ihre vollst&auml;ndige IP-Adresse</strong> und die eingegebene Transkript-ID; wir erhalten und speichern
+      diese Daten nicht und haben darauf keinen Einfluss. Bitte beachten Sie die Datenschutzhinweise von EMBL-EBI (<a href="https://www.ebi.ac.uk/" target="_blank" rel="noopener">www.ebi.ac.uk</a>).
+      Rechtsgrundlage auf unserer Seite: Art. 6 Abs. 1 lit. f DSGVO (Bereitstellung der von Ihnen gew&uuml;nschten Funktion). Die &Uuml;bermittlung in das Vereinigte K&ouml;nigreich st&uuml;tzt sich auf
+      <mark class="todo">[den Angemessenheitsbeschluss der Europ&auml;ischen Kommission f&uuml;r das Vereinigte K&ouml;nigreich &ndash; aktuelle G&uuml;ltigkeit pr&uuml;fen]</mark>.
+      Wenn Sie stattdessen Ihre eigene Sequenz mit 403 nt einf&uuml;gen, kontaktiert Ihr Browser Ensembl nicht.</p>
+    <p>F&uuml;r einige Arten liefert dieser Server eine Offline-Transkripttabelle aus. Eine Abfrage darin fordert zwei kleine Dateiausschnitte von unserem Server an (siehe Abschnitt 3) und sonst nichts; ist die Tabelle nicht
+      aktuell oder das Transkript nicht enthalten, fragt Ihr Browser wie oben beschrieben bei Ensembl an.</p>
+
+    <h3>6. Links zu anderen Websites</h3>
+    <p>Diese Website verlinkt auf Addgene, plasmids.eu, Ensembl, doi.org, Fachzeitschriften und weitere Seiten. Daten werden mit diesen Seiten nur ausgetauscht, wenn Sie einen Link anklicken; es gelten deren eigene Datenschutzerkl&auml;rungen.</p>
+
+    <h3>7. Hosting</h3>
+    <p>Die Website wird auf einem Server betrieben von <mark class="todo">[Betreiber des Webservers, z.&nbsp;B. ZMBH-IT / Universit&auml;tsrechenzentrum, Deutschland]</mark>. Die Administratoren des Servers k&ouml;nnen ihn f&uuml;r Betrieb und Sicherheit nutzen;
+      diese Website &uuml;bermittelt von sich aus keine personenbezogenen Daten in Drittl&auml;nder, mit Ausnahme des von Ihnen selbst ausgel&ouml;sten Ensembl-Abrufs in Abschnitt 5.</p>
+
+    <h3>8. Ihre Rechte</h3>
+    <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), L&ouml;schung (Art. 17), Einschr&auml;nkung der Verarbeitung (Art. 18) und Daten&uuml;bertragbarkeit (Art. 20) sowie das Recht, aus Gr&uuml;nden,
+      die sich aus Ihrer besonderen Situation ergeben, der Verarbeitung auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO zu <strong>widersprechen</strong> (Art. 21). Da die Logzeilen nur gek&uuml;rzte Adressen enthalten, k&ouml;nnen wir sie in der Regel nicht Ihnen zuordnen.
+      Zur Aus&uuml;bung Ihrer Rechte wenden Sie sich an die Adresse in Abschnitt 1. Sie haben au&szlig;erdem das Recht, sich bei einer Aufsichtsbeh&ouml;rde zu beschweren; f&uuml;r die Universit&auml;t Heidelberg ist das der Landesbeauftragte f&uuml;r den Datenschutz und die
+      Informationsfreiheit Baden-W&uuml;rttemberg, Lautenschlagerstra&szlig;e 20, 70173 Stuttgart.</p>
+    <p>Eine automatisierte Entscheidungsfindung einschlie&szlig;lich Profiling findet nicht statt. Die Bereitstellung Ihrer Daten ist weder gesetzlich noch vertraglich vorgeschrieben; ohne die Logzeilen kann die Website nicht ausgeliefert werden.</p>
+
+    <h3>9. &Auml;nderungen</h3>
+    <p>Wir passen diese Erkl&auml;rung an, wenn sich die Website oder die Rechtslage &auml;ndert. Ma&szlig;geblich ist die hier ver&ouml;ffentlichte Fassung.</p>
+  </details>
+  </div>
 </section>
 
 </main>
 
 <footer class="wrap small muted">
-  <p>Mammalian PCR tagging v2 &ndash; oligo design tool. Only for non-commercial, academic or research purposes.</p>
+  <p>Mammalian PCR tagging v2 &ndash; oligo design tool. Only for non-commercial, academic or research purposes. <a href="#impressum">Impressum &amp; privacy statement</a></p>
 </footer>
 <script type="module" src="app.js"></script>
 </body>
