@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mammalian PCR tagging</title>
+<title>Mammalian PCR tagging v2</title>
 <meta name="description" content="Online oligo design tool for CRISPR/Cas12a-assisted PCR tagging of mammalian genes.">
 <link rel="icon" type="image/png" href="assets/s62.png">
 <script>
@@ -26,7 +26,7 @@
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <h1>Mammalian PCR tagging</h1>
+      <h1>Mammalian PCR tagging <span class="v2">v2</span></h1>
       <div class="theme" role="group" aria-label="Colour theme">
         <button type="button" data-theme-set="auto" title="Follow the system setting">Auto</button>
         <button type="button" data-theme-set="light">Light</button>
@@ -388,6 +388,18 @@
 
   <h2 class="accent">Updates</h2>
   <ul class="plain">
+    <li><strong>02.12.2026 &ndash; Mammalian PCR tagging v2: the whole application has been rewritten, backend and frontend.</strong>
+      <ul>
+        <li>The oligo design now runs in your browser. Results appear and update immediately when you change the target, the Cas12a variants, the homology arms or the phosphorothioate setting &ndash; there is no "Compute" button and no waiting for a server.</li>
+        <li>Ensembl transcripts are retrieved directly from Ensembl. Human, mouse, rat, zebrafish and fruit fly transcripts (including FlyBase IDs) are also available from a bundled offline table, which is used automatically when Ensembl cannot be reached. Every result states which source and which Ensembl release the sequence comes from. This replaces the human-only "local database".</li>
+        <li>All oligo sequences are coloured by their parts &ndash; homology arms, Pol III terminator, crRNA spacer and direct repeat, primer-binding sides, and the poly(A) site with its three STOP triplets for M2* &ndash; with a colour key above each table.</li>
+        <li>New view <em>Oligo-dependent search space targeting</em>: select any oligo to see both DNA strands around its PAM site with the PAM, the target, the stop codon, the staggered Cas12a cleavage sites with the overhang, and the 5'- and 3'-homology arms shaded. The view stays at the bottom of the window while you scroll through the tables.</li>
+        <li>The &plusmn;17 nt and the extended search spaces are shown on both strands with 5'/3' marks and the searched region highlighted.</li>
+        <li>The name for the oligos follows the retrieved transcript automatically.</li>
+        <li>Responsive layout for laptops and phones, and a light/dark theme switch.</li>
+        <li>The .csv and .xlsx downloads are generated in your browser for both tagging methods. The template cassette list (PDF, A4) is generated from the same data as the table on this site and cites the original publication.</li>
+        <li>The tool is now a set of static files without a server component, so it can be hosted on any web server. The discussion forum has been removed, and no third-party tracking is loaded by default.</li>
+      </ul></li>
     <li>21.06.2022 <a href="https://plasmids.eu" target="_blank" rel="noopener">plasmids.eu</a> links added to template list</li>
     <li>09.09.2020 <a href="https://www.addgene.org/137715/" target="_blank" rel="noopener">impLbCas12a</a> added to Cas12a selection</li>
     <li>04.06.2020 Ensembl ID-based target input now also through our local database possible (no dependence on Ensembl database availability)</li>
@@ -401,6 +413,21 @@
   </ul>
 
   <h2 class="accent">Bug fixes</h2>
+  <h3 class="hint">Version 2 (02.12.2026)</h3>
+  <ul>
+    <li>Selecting LbCas12a together with enAsCas12a (or impLbCas12a with enAsCas12a) no longer replaces the LbCas12a entries with duplicate enAsCas12a entries: every variant is listed under its own name and with its own direct repeat.</li>
+    <li>The direct repeat entered for a user-defined Cas12a variant is now used in its oligos; before, the AsCas12a direct repeat was always written.</li>
+    <li>Oligos with four or more A-s across the junction of crRNA spacer and direct repeat (a potential Pol III terminator) are now marked with an * and ranked down; before, only the spacer was checked. In our test cases the top-ranked oligo was never affected.</li>
+    <li>User-defined PAM sites: a 3-nt PAM no longer receives the penalty meant for unconventional 4-nt PAMs, and a PAM longer than 4 nt no longer makes the whole result disappear.</li>
+    <li>Selecting only enAsCas12a (or only a user-defined variant) no longer returns nothing.</li>
+    <li>A long 3'-homology arm no longer makes the whole result disappear without a message. Sites in the extended search space where the arm would run past the 403 nt target are reported as left out.</li>
+    <li>A warning is shown when the insertion site (positions 201&ndash;203 of the target) is not a stop codon.</li>
+    <li>The length of the forward oligo M1 no longer counts the phosphorothioate stars in the extended-search-space .csv and in the "Forward oligo" sheet of the .xlsx.</li>
+    <li>Seamless tagging .xlsx: a gene name containing "M4" no longer puts oligos on both sheets.</li>
+    <li>Results can no longer be influenced by what other visitors requested before: the previous server kept results in variables shared between sessions.</li>
+    <li>Template list (PDF): the header of the second page was shifted by one column and the tag "S-tag" was spelled differently on the two pages.</li>
+  </ul>
+  <h3 class="hint">Earlier versions</h3>
   <ul>
     <li>Fixed bug causing that impLbCas12a PAM-sites were always shown in the result table</li>
     <li>Fixed forward oligo length when choosing the phosphorothioate modification option</li>
@@ -420,7 +447,7 @@
 </main>
 
 <footer class="wrap small muted">
-  <p>Mammalian PCR tagging oligo design tool. Only for non-commercial, academic or research purposes.</p>
+  <p>Mammalian PCR tagging v2 &ndash; oligo design tool. Only for non-commercial, academic or research purposes.</p>
 </footer>
 <script type="module" src="app.js"></script>
 </body>

@@ -77,6 +77,7 @@ h3 { font-size: 1.1rem; margin: 1.4em 0 .4em; }
 .top { border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
 .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .top h1 { font-size: 1.25rem; margin: 10px 0 0; }
+.v2 { color: var(--accent); font-weight: 700; }
 .theme { display: inline-flex; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .theme button { background: transparent; color: var(--fg); border: 0; border-radius: 0; padding: 4px 12px; font-size: .85rem; }
 .theme button + button { border-left: 1px solid var(--line); }

@@ -689,3 +689,15 @@ def test_the_stars_in_the_ranking_note_are_red_like_the_rank_column(page):
     colour = lambda loc: page.evaluate("(e) => getComputedStyle(e).color", loc.first.element_handle())
     assert colour(note) == colour(page.locator("#m2-table td .star"))
     assert "* is not recommended" in page.inner_text("#rank-note")
+
+
+def test_the_app_is_called_v2_and_the_about_page_records_the_rewrite(page):
+    assert page.title() == "Mammalian PCR tagging v2"
+    assert page.inner_text("header h1") == "Mammalian PCR tagging v2"
+    page.click("#tabs a[data-tab=about]")
+    page.wait_for_function("!document.querySelector('#tab-about').hidden")
+    about = page.inner_text("#tab-about")
+    assert "Mammalian PCR tagging v2: the whole application has been rewritten, backend and frontend." in about
+    # the new entries come first, the earlier history is still there
+    assert about.index("02.12.2026") < about.index("21.06.2022")
+    assert about.index("Version 2 (02.12.2026)") < about.index("Earlier versions") < about.index("impLbCas12a PAM-sites were always shown")
