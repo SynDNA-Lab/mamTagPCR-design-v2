@@ -260,7 +260,8 @@
       <hr>
       <p class="hint" id="ext-intro">Please continue by selecting extended search space below, which will widen the region to search for suitable PAM sites in the 3'UTR of the gene. In this case the homology arm of the M2 tagging oligo is adjusted in such a manner that the binding site of the guide RNA is deleted. Since this is in the 3'UTR of the gene after the insertion site of the cassette, we deem this to be non-critical.</p>
       <p class="row"><label><input type="checkbox" id="use-ext" data-track="extended"> Extended search space, number of nucleotides (max. 100):</label>
-        <input id="ext-n" type="number" min="1" max="100" value="50" disabled data-track="inp_ext"></p>
+        <input id="ext-n" type="number" min="1" max="100" step="1" value="50" disabled data-track="inp_ext" aria-describedby="ext-feedback"></p>
+      <p id="ext-feedback" class="feedback error" role="alert"></p>
       <div id="ext-out" hidden>
         <div class="cols">
           <div>

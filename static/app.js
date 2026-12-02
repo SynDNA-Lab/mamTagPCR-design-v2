@@ -290,7 +290,9 @@ import { SOURCES, lookupTarget } from './core/target.js';
     for (const [k, v] of [['arm', body.five_ha], ['arm', body.three_ha]]) {
       if (!Number.isInteger(v) || v < 1 || v > lim.arm) out[k] = `Homology arms must be between 1 and ${lim.arm} nt.`;
     }
-    if ($('#use-ext').checked && !(body.ext >= 1 && body.ext <= lim.ext)) out.ext = `The extended search space must be between 1 and ${lim.ext} nt.`;
+    if ($('#use-ext').checked && (!Number.isInteger(body.ext) || body.ext < 1 || body.ext > lim.ext)) {
+      out.ext = `The extended search space must be a whole number of nucleotides between 1 and ${lim.ext}.`;
+    }
     if (body.variants.includes('Other')) {
       if (!/^[ACGTRYSWKMBDHVN]{1,12}$/i.test(body.custom_pam || '')) out.other = 'Please enter the PAM of the user-defined variant (IUPAC codes).';
       else if (!/^[ACGUT]{11,}$/i.test(body.custom_dr || '')) out.other = 'Please enter the direct repeat: at least 11 nt of A, C, G, U.';
@@ -300,8 +302,19 @@ import { SOURCES, lookupTarget } from './core/target.js';
 
   function showProblems(p) {
     $('#name-feedback').textContent = p.name || '';
-    $('#arm-feedback').textContent = p.arm || p.ext || '';
+    $('#arm-feedback').textContent = p.arm || '';
     $('#other-feedback').textContent = p.other || '';
+    $('#ext-n').setAttribute('aria-invalid', p.ext ? 'true' : 'false');
+    if (!p.ext) $('#ext-feedback').textContent = '';
+  }
+
+  /** An invalid extension size must not take the results (and with them the very field that needs fixing)
+   *  away: the computation is aborted, the message sits next to the field, and the tables stay up, dimmed,
+   *  with a note that they are from the last valid setting. */
+  function markStale(on, message = '') {
+    $('#results').classList.toggle('stale', on);
+    for (const id of ['dl-csv', 'dl-xlsx']) $('#' + id).disabled = on;
+    if (on) $('#ext-feedback').textContent = message;
   }
 
   function scheduleDesign() {
@@ -323,7 +336,13 @@ import { SOURCES, lookupTarget } from './core/target.js';
     const body = readForm();
     const problems = formProblems(body);
     showProblems(problems);
-    if (Object.keys(problems).length) { hideResults(); return; }
+    const keys = Object.keys(problems);
+    if (problems.ext && state.design) { // the extension size is wrong: abort, but keep the output (and the field that needs fixing)
+      markStale(true, `${problems.ext} The tables below are from the last valid setting (${state.body.ext} nt) and are not updated until this is corrected.`);
+      return;
+    }
+    markStale(false);
+    if (keys.length) { hideResults(); return; }
     try {
       const d = designJson(body, state.data); // synchronous: a few milliseconds, no server round trip
       state.design = d; state.body = body; state.row = null;
@@ -339,6 +358,7 @@ import { SOURCES, lookupTarget } from './core/target.js';
 
   function hideResults() {
     $('#results').hidden = true; $('#duplex-panel').hidden = true; state.design = null;
+    $('#results').classList.remove('stale');
   }
 
   /* --------------------------------------------------------------- results */

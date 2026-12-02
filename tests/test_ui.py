@@ -407,6 +407,11 @@ def _check_diagram(page, pam, window, *, extended):
     assert other.locator(".o-pam").count() == 0  # colours sit on the PAM strand only
     assert pam_row.locator(".o-target").count() >= 18 and other.locator(".o-target").count() == 0
     assert top.locator(".o-stop").count() == 3 and bottom.locator(".o-stop").count() == 3
+    # the stop codon is bold AND red on both strands (bold alone is hard to tell apart), even where it overlaps PAM/target
+    red = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--stop').trim()")
+    styles = page.evaluate("[...document.querySelectorAll('#duplex .o-stop')].map(e => [getComputedStyle(e).color, +getComputedStyle(e).fontWeight])")
+    probe = page.evaluate("(() => { const s = document.createElement('i'); s.style.color = getComputedStyle(document.documentElement).getPropertyValue('--stop'); document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; })()")
+    assert styles and all(c == probe and w >= 700 for c, w in styles), (red, styles[:2])
     assert top.locator(".o-overhang").count() == 5 and bottom.locator(".o-overhang").count() == 5
     arrows = page.locator("#duplex .darr")
     assert [arrows.nth(i).inner_text() for i in range(2)] == ["\u25BC", "\u25B2"]
@@ -701,3 +706,73 @@ def test_the_app_is_called_v2_and_the_about_page_records_the_rewrite(page):
     # the new entries come first, the earlier history is still there
     assert about.index("02.12.2026") < about.index("21.06.2022")
     assert about.index("Version 2 (02.12.2026)") < about.index("Earlier versions") < about.index("impLbCas12a PAM-sites were always shown")
+
+
+# --- the extended search space size ----------------------------------------------------------------------------
+
+
+def _ext_page(page):
+    page.click("#btn-example")
+    page.wait_for_selector("#m2-table tbody tr")
+    page.check("#use-ext")
+    page.wait_for_selector("#ext-table tbody tr")
+    return page.locator("#ext-table tbody tr").count()
+
+
+def test_an_invalid_extension_size_aborts_with_a_message_but_keeps_the_output_and_the_field(page):
+    rows = _ext_page(page)
+    for bad in ("", "0", "101", "-4", "7.5", "1000"):
+        page.fill("#ext-n", bad)
+        page.wait_for_function("document.querySelector('#ext-feedback').innerText.length > 0")
+        msg = page.inner_text("#ext-feedback")
+        assert "whole number of nucleotides between 1 and 100" in msg and "last valid setting (50 nt)" in msg, (bad, msg)
+        # not broken: the results, the extended table and the field itself are all still there
+        assert page.is_visible("#results") and page.is_visible("#ext-n") and page.is_visible("#ext-table")
+        assert page.locator("#ext-table tbody tr").count() == rows
+        assert page.get_attribute("#ext-n", "aria-invalid") == "true"
+        assert "stale" in page.get_attribute("#results", "class")  # dimmed: it is the last valid result
+        assert page.is_disabled("#dl-csv") and page.is_disabled("#dl-xlsx")  # no download of a setting that is not on screen
+    assert not page.problems
+
+
+def test_correcting_the_extension_size_recomputes_and_clears_the_message(page):
+    _ext_page(page)
+    page.fill("#ext-n", "")
+    page.wait_for_function("document.querySelector('#ext-feedback').innerText.length > 0")
+    page.fill("#ext-n", "30")
+    page.wait_for_function("document.querySelector('#ext-feedback').innerText === ''")
+    assert "stale" not in page.get_attribute("#results", "class")
+    assert page.is_enabled("#dl-csv") and page.get_attribute("#ext-n", "aria-invalid") == "false"
+    page.wait_for_function("document.querySelector('#ext-space .ssline .ss-ext').innerText.length === 30")
+    assert page.locator("#ext-table tbody tr").count() == 4
+
+
+def test_typing_over_the_field_passes_through_invalid_values_without_losing_it(page):
+    _ext_page(page)
+    page.click("#ext-n", click_count=3)
+    page.keyboard.type("120")  # 1 -> 12 -> 120: the last one is out of range
+    page.wait_for_function("document.querySelector('#ext-feedback').innerText.includes('between 1 and 100')")
+    assert page.is_visible("#ext-n")
+    page.keyboard.press("Backspace")  # 12 again: valid
+    page.wait_for_function("document.querySelector('#ext-feedback').innerText === ''")
+    assert page.input_value("#ext-n") == "12" and page.is_visible("#ext-table")
+
+
+def test_the_whole_valid_range_computes_without_an_error(page):
+    _ext_page(page)
+    for ok in ("1", "2", "17", "18", "100"):
+        page.fill("#ext-n", ok)
+        page.wait_for_function(f"document.querySelector('#ext-space .ssline .ss-ext').innerText.length === {ok}")
+        assert page.inner_text("#ext-feedback") == "" and page.is_visible("#ext-table") and not page.problems, ok
+
+
+def test_an_invalid_extension_size_next_to_another_invalid_field_still_keeps_the_extension_field(page):
+    _ext_page(page)
+    page.fill("#threeha", "0")
+    page.fill("#ext-n", "500")
+    page.wait_for_function("document.querySelector('#ext-feedback').innerText.length > 0")
+    assert page.is_visible("#ext-n") and page.inner_text("#arm-feedback") != ""  # both messages, and the field can be fixed
+    page.fill("#threeha", "55")
+    page.fill("#ext-n", "40")
+    page.wait_for_function("document.querySelector('#ext-feedback').innerText === ''")
+    assert page.is_visible("#ext-table")

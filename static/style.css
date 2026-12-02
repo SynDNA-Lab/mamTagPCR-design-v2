@@ -195,6 +195,8 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 .ss-stop { color: var(--stop); font-weight: 700; }
 .sslabel { color: var(--fg); }
 
+#results.stale #out-fueller, #results.stale #out-seamless, #results.stale #ext-out, #results.stale #duplex-panel { opacity: .5; filter: grayscale(.4); }
+
 /* --- the selected oligo: pinned to the bottom of the window while the tables are scrolled --- */
 .selected-oligo {
   position: sticky; bottom: 0; z-index: 4; margin-top: 1.5rem; padding: .5rem 14px .6rem;
@@ -226,7 +228,7 @@ td.crrna-head, th.crrna-head { white-space: normal; }
 .o-pam { color: var(--pam); font-weight: 700; }
 .o-pam.ext { color: var(--pam-ext); }
 .o-target { color: var(--spacer); font-weight: 700; }
-.o-stop { font-weight: 800; }
+.o-stop, .o-stop.o-target, .o-stop.o-pam { color: var(--stop); font-weight: 800; }  /* bold AND red: bold alone is hard to tell apart */
 .o-overhang { text-decoration: underline; text-underline-offset: 3px; }
 .dbar { display: block; align-self: start; }
 .dbar::before { content: ""; display: block; height: 7px; border-radius: 3px; background: var(--bar); }
