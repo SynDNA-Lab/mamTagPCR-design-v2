@@ -28,10 +28,11 @@ from typing import Iterable, Iterator
 
 import httpx
 
-from app.localdb import DATA, write_table
-from app.sequence import reverse_complement
+from .flanks_format import write_index, write_species
+from .seqtools import reverse_complement
 
 HERE = Path(__file__).resolve().parent
+DATA = HERE.parent / "static" / "flanks"  # served as-is by the web server; see deploy/nginx-static.conf
 FLANK = 200
 STOPS = {"TAA", "TAG", "TGA"}
 _ATTR = re.compile(r'(\w+) "([^"]*)"')
@@ -221,11 +222,11 @@ def build_species(cfg: dict, release: int, gtf: Path, fastas: list[Path], out: P
         skipped.update({k: v for k, v in sk.items() if k != "chromosome missing from FASTA"})
     skipped["chromosome missing from FASTA"] = 0
     skipped["no window (see above)"] = len(stops) - len(records)
-    bin_path, idx_path = write_table(out, slug=cfg["slug"], label=cfg["label"],
-                                     assembly=cfg["assembly"], release=str(release), records=records)
+    entry = write_species(out, slug=cfg["slug"], label=cfg["label"], assembly=cfg["assembly"],
+                          release=str(release), records=records)
+    size = sum((out / entry[k]).stat().st_size for k in ("keys", "rec"))
     return {"slug": cfg["slug"], "transcripts": len(records), "annotated_stops": len(stops),
-            "skipped": {k: v for k, v in skipped.items() if v},
-            "bytes": bin_path.stat().st_size + idx_path.stat().st_size}
+            "skipped": {k: v for k, v in skipped.items() if v}, "bytes": size, "entry": entry}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -242,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
     if not todo:
         ap.error("nothing to build: pass --all or --species SLUG")
     chroms = {c for c in args.chroms.split(",") if c} or None
-    release, total = cfg["release"], 0
+    release, total, entries = cfg["release"], 0, []
     with httpx.Client(timeout=120, follow_redirects=True, headers={"User-Agent": "pcr-tagging-build/0.1"}) as c:
         for sp in todo:
             print(f"{sp['label']} ({sp['slug']}), Ensembl release {release}", flush=True)
@@ -251,9 +252,11 @@ def main(argv: list[str] | None = None) -> int:
             fastas = [download(c, u, args.cache) for u in fa_urls]
             res = build_species(sp, release, gtf, fastas, args.out, chroms)
             total += res["bytes"]
+            entries.append(res["entry"])
             print(f"  {res['transcripts']:,} transcripts of {res['annotated_stops']:,} annotated "
                   f"stops, {res['bytes'] / 1e6:.1f} MB; skipped: {res['skipped'] or 'none'}", flush=True)
-    print(f"total {total / 1e6:.1f} MB in {args.out}")
+    write_index(args.out, entries)
+    print(f"total {total / 1e6:.1f} MB in {args.out} (+ index.json)")
     return 0
 
 

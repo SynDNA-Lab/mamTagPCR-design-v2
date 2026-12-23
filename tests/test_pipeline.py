@@ -1,4 +1,4 @@
-"""build_flanks on tiny synthetic Ensembl-style input, plus the localdb round trip."""
+"""build_flanks on tiny synthetic Ensembl-style input (the on-disk format is tested in test_flanks_format.py)."""
 
 from __future__ import annotations
 
@@ -6,10 +6,8 @@ import random
 
 import pytest
 
-from app import localdb
-from app.ensembl import TranscriptNotFound
-from app.sequence import reverse_complement
 from pipeline import build_flanks as B
+from pipeline.seqtools import reverse_complement
 
 
 def _genome(n=1000, seed=7):
@@ -72,25 +70,6 @@ def test_window_with_n_or_wrong_codon_is_rejected():
 def test_fasta_headers_use_first_token_and_records_stream_lazily():
     recs = {n: "".join(b) for n, b in B.iter_fasta([">1 dna:chromosome x\n", "AC\n", "GT\n", ">X desc\n", "TT\n"])}
     assert recs == {"1": "ACGT", "X": "TT"}
-
-
-def test_table_round_trip_and_lookup(tmp_path):
-    g = _plant(_genome(), 400, "TAG")
-    stops, _ = B.parse_gtf(_gtf(("1", 400, 402, "+", _attrs("ENST00000000007", gene="TOMM70"))))
-    recs, _ = B.cut_windows([">1\n", g + "\n"], stops)
-    localdb.write_table(tmp_path, slug="homo_sapiens", label="Human", assembly="GRCh38",
-                        release="116", records=recs)
-    db = localdb.LocalDB.load(tmp_path)
-    t = db.target(" enst00000000007.3 ")
-    assert (t.sequence, t.gene_name, t.species, t.source, t.release) == (
-        recs["ENST00000000007"][1], "TOMM70", "homo_sapiens", "bundled", "116")
-    with pytest.raises(TranscriptNotFound):
-        db.target("ENST00000000999")
-    assert db.species()[0]["transcripts"] == 1
-
-
-def test_missing_directory_gives_an_empty_db(tmp_path):
-    assert len(localdb.LocalDB.load(tmp_path / "nope")) == 0
 
 
 @pytest.mark.parametrize("names,chroms,want", [

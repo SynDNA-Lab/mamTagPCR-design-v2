@@ -17,13 +17,14 @@ ids below. No row appears or disappears — only the content of existing rows ch
 
 | id | status | rows explained | cases |
 |---|---|---|---|
-| D1 | **open — lab check pending** (one behaviour in use) | 57 | 5 |
+| D1 | fixed (lab decision, 2026-12-23) | 57 | 5 |
 | D7 | fixed | 22 | 12 |
 | D8 | fixed (not in golden matrix; unit-tested) | 0 | 0 |
 | D11 | fixed | 4 | 2 |
 | D16 | fixed | 2 | 2 |
 | D17 | fixed | 25 | 13 |
-| D12 | **open — lab check pending** (no code change) | — | — |
+| D25 | fixed by construction (lab decision, 2026-12-23) | — | — |
+| D12 | kept (lab decision, 2026-12-23; no code change) | — | — |
 
 Status legend: *fixed* = legacy behaviour removed; *open* = decision outstanding, the code has one
 documented behaviour and no switch; *kept* = legacy behaviour is right and now explicit;
@@ -139,29 +140,79 @@ documented behaviour and no switch; *kept* = legacy behaviour is right and now e
   produced, because the user may know better. Transcript-ID retrieval already refuses such targets.
 - **Tests:** `test_target_without_a_stop_codon_warns_but_still_designs`.
 
+### D25 — seamless oligos from extended-space sites, with one M3 for all of them (`app.R:3919-3921`, `4517`, `4831`)
+- **Decision:** seamless tagging keeps the confined 17-nt search space only. 2026-12-23. The rewrite
+  excludes the combination by construction, so there is nothing to switch off.
+- **Root cause:** selecting the seamless method only *hides* the extended panel
+  (`3919-3921`, comment "extended search not desired for seamless tagging"; the author's own
+  "TODO: exclude for seamless???" is still in `appUI.R:553`). It clears neither `input$extended` nor the
+  computed table, and when extended hits exist `rvoc$data` is the two tables stacked (`4517`). Both
+  seamless downloads transform that object (`4847`, `4860`).
+- **Trigger:** compute in Fueller mode with the extended space applied, switch the radio to Seamless,
+  download. No recompute happens in between.
+- **Observable effect:** M2\*/M3 rows derived from extended-space sites, listed under the sheet titled
+  `17 nt search space` (`4861`). M3 comes from the first M2 row only (`4831`, `m2_primer[1, 1:3]`), so it
+  is right for that one site and wrong for every other row: an extended-space site's 3'-homology arm is
+  anchored at its own cut, not at the STOP codon, so the arm differs per row. The wrong M3 is not
+  visibly wrong — it is a plausible oligo of the expected length.
+- **Evidence:** read from the legacy source; **not** reproduced in the running app. It is also not
+  capturable as a fixture: `reference/capture.py:210` captures the seamless method for confined cases
+  only (`methods = ["fueller"] if case.extended else ["fueller", "seamless"]`), which is why the 14
+  seamless/extended parity tests skip by design.
+- **Fix:** structural. `core/export.js seamlessRecords` builds from `d.confined` only, `api.exportFile`
+  ignores `extended` for the seamless method, and `app.js` hides the extension control in seamless mode.
+- **Tests:** `tests/js/api.test.mjs`, "the seamless download has no extended layout" — the seamless CSV
+  with `extended: true` is byte-identical to the one without.
+- **If it is implemented later:** M3 has to be reported **per site** instead of once per table. For
+  confined sites every M2 row shares one arm, so a single M3 serves the whole table; for extended sites
+  each selected site needs its own M3. That changes the set of oligos a user orders and how the table
+  presents them, so it is a lab decision, not a UI change.
+- **Report sentence:** *Seamless tagging was meant to exclude the extended search space, but the option
+  was only hidden; switching method after an extended search produced seamless oligos with a single M3
+  that was valid for just one of the listed sites. The combination is now impossible.*
+
 ---
 
-## Open — awaiting the lab
+## Decided by the lab
 
 ### D1 — `direct*` 3'-homology-arm start (`app.R:2185`, `3677`, `3701`)
-- **Status:** open. The code uses one behaviour (arm starts immediately after the protospacer, +200) for
-  every output; this is a lab check, not a switch.
-- **Legacy behaviour:** the HTML figure and the CSV with phosphorothioates start the arm at +200; the CSV
-  **without** phosphorothioates starts it at +203, i.e. 3 nt later. So the same site produced two
-  different M2 oligos depending on the phosphorothioate checkbox.
+- **Decision:** the arm starts **+200**, immediately after the protospacer, in every output.
+  2026-12-23. No code change: this is what the rewrite already did.
+- **Legacy behaviour:** the HTML figure (`2187`) and the CSV with phosphorothioates (`3689`) start the
+  arm at +200; the CSV **without** phosphorothioates (`3705`) starts it at +203, 3 nt later and the same
+  length, so the same site produced two different M2 oligos depending on the phosphorothioate checkbox.
+- **Why +200 is the right one:** `lookforpam`'s `de` search (`appfunctions.R:38`) runs over
+  `target[201:(203+ext)]`, so a `direct*` hit's absolute position is `start + 200` — the same constant
+  the crRNA is built with (`app.R:1434`). With +200 the arm abuts the protospacer; with +203 a 3-nt gap
+  opens between the cut site and the arm. The `203` is the end-of-STOP anchor that the `reverse*` branch
+  legitimately uses (`2214`): the two conventions were mixed in that one `else`. The STOP codon is not
+  being skipped — in every branch the 3' arm already starts at 204 or later (the 5' arm ends at 200), so
+  the STOP codon lies in neither arm.
 - **Evidence:** the corrected no-PS oligo equals the legacy app's own phosphorothioate oligo with `*`
   removed (`test_d1_direct_star_arm_start_is_consistent`); the `reverse*` geometry agrees with +200.
 - **Blast radius:** 57 rows in 5 golden cases, all `direct*` (extended-space) rows without
-  phosphorothioates; includes the extended-only case `rand2`.
-- **To decide:** which arm start is right for a `direct*` site. If +203 were intended, the fix is the
-  other direction and the figure and phosphorothioate path were wrong.
+  phosphorothioates; includes the extended-only case `rand2`. The golden fixtures keep the legacy
+  output, so these rows stay registered divergences.
+- **Tests:** `test_d1_direct_star_arm_start_is_consistent`, registry id `D1`.
+- **Report sentence:** *Without phosphorothioates, extended-space oligos on the direct strand carried a
+  homology arm shifted 3 nt away from the cut site, so the same target gave two different oligos
+  depending on an unrelated checkbox; the arm now starts at the cut site in every output.*
 
 ### D12 — which enzyme and direct repeat for `MCCC` (`app.R:1916`)
-- **Status:** open, no code change.
-- **Finding:** `appelements.R:3-20` lists `MCCC` as an **LbCas12a** PAM with the Lb repeat; the code assigns
-  the **As** repeat, and the `As_MCCC` slot is searched only when `AsCas12a (TYCV)` is ticked. Table and
-  code disagree about which enzyme recognises `MCCC`, not just the repeat.
-- **Currently:** As repeat (as legacy). Documented, ranked as an unconventional PAM (+3).
+- **Decision:** `MCCC` is an **AsCas12a** PAM. 2026-12-23. No code change: the behaviour the rewrite
+  already had is now the decided one, and `MCCC` has no relation to LbCas12a anywhere in the tool.
+- **Finding (what was unclear):** `appelements.R:3-20` listed `MCCC` in the **LbCas12a** row of the PAM
+  table, with the Lb repeat, while `app.R:1916` assigns the **As** repeat and searches the `As_MCCC` slot
+  only when `AsCas12a (TYCV)` is ticked. Table and code disagreed about which enzyme recognises `MCCC`,
+  not just about the repeat. `endonucleases$PAM` is dropped at 1409 and never influenced the choice, so the
+  code path — As — is what the legacy app actually did; the table row was the error.
+- **In the rewrite:** the `As_MCCC` slot has the single candidate `AsCpf1_TYCV` → `MCCC` with the As direct
+  repeat (`data/attribution_rules.json`, `data/cas12a_variants.json`: `AsCpf1_TYCV` lists `MCCC` under
+  `also`). No Lb variant offers `MCCC`. The unconventional-PAM ranking (+3, `core/crrna.js`) is a separate
+  rule and is unchanged.
+- **Output effect:** none. The golden fixtures already agree, so no divergence row is attributed to D12.
+- **Note:** `SPEC-legacy.md` still records the legacy table row as it was written, as a reverse-engineered
+  fact about the old app, with a pointer to this decision.
 
 ---
 
@@ -180,6 +231,7 @@ documented behaviour and no switch; *kept* = legacy behaviour is right and now e
 | D19 | undocumented rank rule inside the HTML-rendering code (3111-3557): a `reverse*` hit whose crRNA ends within 1 nt of the STOP codon gets +1 | **kept**, made an explicit rule in `crrna.rank`; found only because the extended-table order disagreed with the oracle |
 | D20 | seamless XLSX sheets split by regex on the oligo name (`M2\*_\|M3_`, `M1_\|M4`, 4861): a gene name containing `M4` landed on both sheets | split by oligo type |
 | D21 | extended-only results (no PAM in the 17-nt space) take a separate branch (4240-4332) | **pinned** by `rand2__lbtttv…__ext50`: identical to the new output except D1; the legacy workbook has no empty `17 nt search space` sheet, and the new one matches |
+| D24 | `data/template_list.pdf` (a download): page 2's group labels were shifted one column left ("bp" over the tag column, "plasmids.eu" over the sizes), and the tag was spelled "S-Tag" on page 2 but "S-tag" on page 1 and on the site. The PDF was typeset in LaTeX (pdfTeX, 2022-06-28) and its source is in neither repository, so it could not be corrected at the source | regenerated from `templates.json` by `tools/make_template_list.py` (`make template-list`), with a test that compares it to the JSON and checks the header alignment on both pages; the old file is rejected by that header check ("'bp' is not over the size columns on page 2") |
 | D18 | oracle environment: legacy deploys on R 4.4.2 / Bioc 3.20, the oracle image uses Ubuntu's R 4.3.3 / Biostrings 2.70 (CRAN is firewalled in the build sandbox) | note; first thing to check if a result ever disagrees |
 
 ## Reproduce the numbers

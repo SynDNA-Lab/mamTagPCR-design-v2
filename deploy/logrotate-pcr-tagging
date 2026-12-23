@@ -1,0 +1,16 @@
+# /etc/logrotate.d/pcr-tagging
+# Raw web-server logs are kept for 30 days and then deleted. This number is part of the privacy statement on
+# the Impressum page (tests/test_privacy_statement.py compares them): change both together.
+/var/log/nginx/pcr-tagging.*.log {
+    daily
+    rotate 30
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0640 nginx adm
+    sharedscripts
+    postrotate
+        [ -f /var/run/nginx.pid ] && kill -USR1 "$(cat /var/run/nginx.pid)"
+    endscript
+}

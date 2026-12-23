@@ -12,11 +12,11 @@ app in `../mammalian_PCR_tagging_oligo_design_tool` — unmaintainable and painf
 deploy (118 pinned packages, 34 Bioconductor). It stays untouched; it is the
 reference oracle.
 
-**Stack**: Python 3.11+ / FastAPI / Jinja2 / static JS, no database, no runtime
-network except Ensembl REST. Deliberately modelled on the sibling project
-`../cds-recoder` — copy its conventions for `deploy/Dockerfile`,
-`deploy/*.service`, `Makefile`, and the lifespan-loads-static-data-once pattern in
-`app/main.py`. Read those files before writing the equivalents here.
+**Stack (branch `static-build`)**: a purely static site. HTML/CSS/ES modules in `static/`; the design
+core is JavaScript (`static/core/`), run in the browser and by the test gate under Node; Python is
+only build tooling (`pipeline/`) and the pytest harness. No server process, no database. The
+FastAPI app is on `master`; this branch deleted it so the oligos are produced by exactly one
+implementation (the legacy app's worst defect was building each oligo twice, in two places).
 
 ## Decisions already made (do not relitigate)
 
@@ -29,23 +29,24 @@ network except Ensembl REST. Deliberately modelled on the sibling project
   mode that does** (lab decision, 2026-11-30). Every fix is protocolled in
   `BUGFIX-LOG.md` (evidence, blast radius, tests) for the bug-fix report written after
   the rebuild; `CHANGELOG-divergences.md` is the index. The golden fixtures are the
-  recorded legacy output and are never regenerated. Open items (#1 `direct*` arm start,
-  #12 `MCCC`) keep one documented behaviour until the lab decides.
+  recorded legacy output and are never regenerated. Both former open items are decided (2026-12-23) and
+  neither needed a code change: #1 the `direct*` 3'-arm starts at **+200**, abutting the protospacer,
+  and #12 `MCCC` is an **AsCas12a** PAM. The affected golden rows stay registered divergences.
 - **Google Analytics: optional, OFF by default.** One setting,
-  `PCRTAG_GA_MEASUREMENT_ID`, unset in the shipped config. Unset ⇒ no `gtag.js`
-  tag, no third-party request, no cookie. The GA4 snippet to preserve is
-  `../mammalian_PCR_tagging_oligo_design_tool/google-analytics.html`; the custom
-  event hooks to port (currently dead code) are in `google-analytics.js`.
+  `ga_measurement_id` in `static/config.json`, `null` as shipped. Unset ⇒ no `gtag.js`
+  tag, no third-party request, no cookie. The event hooks are `data-track` attributes in the
+  page, inert while it is unset. Do not enable it without a consent mechanism (README "Privacy statement").
 - **Disqus is dropped** (already disabled in the legacy app; points at the dead
-  `genetagging.com`; third-party ad-tech tracking). Replace with the Impressum
-  contact address + a "Report an issue" link to the GitHub repo.
+  `genetagging.com`; third-party ad-tech tracking). Replaced by the
+  contact address in the page. The planned "Report an issue" link to the GitHub repo is **not
+  built**: no repository URL is known yet (see Next steps).
 - **Offline fallback replaces the "Local" mode.** No Bioconductor, no AnnotationHub.
   `pipeline/build_flanks.py` precomputes the 403-nt window around every annotated
   stop codon per species from the Ensembl FTP GTF + genome FASTA, stored 2-bit
-  packed (`app/sequence.py` has the codec). Species: **human, mouse, rat,
+  packed (codec in `static/core/sequence.js`). Species: **human, mouse, rat,
   zebrafish, fly**, listed in `pipeline/species.toml` (one block each). Measured, Ensembl
-  116: 547,065 transcripts (all isoforms), **56.5 MB** (human 27.3, mouse 17.8, rat 5.4,
-  zebrafish 4.1, fly 3.3), loads in 0.3 s / ~220 MB RSS, lookup 33 µs. Failover is
+  116: 547,065 transcripts (all isoforms), 68 MB, read with two range requests per lookup
+  (see "Offline tables" below). Failover is
   **automatic**; the result states which source answered and which Ensembl release.
   Windows were checked against live REST: 75/75 random transcripts identical (15 per species).
 - **Out of scope** for this rebuild (both from the new manuscript, add later):
@@ -61,104 +62,116 @@ network except Ensembl REST. Deliberately modelled on the sibling project
 - `ftp.ensembl.org` is reachable: `pub/release-N/gtf/<species>/` and `.../fasta/<species>/dna/`
   (`current_gtf` 404s). `make flanks` downloads into `pipeline/cache` (gitignored).
 
-## Done so far (all committed; `make test` = 338 passing, 14 skipped by design)
+## State of the static-build branch
 
-**Oracle + fixtures.** `reference/Dockerfile` runs the legacy app (ubuntu apt R 4.3.3 -
-CRAN is firewalled here; documented deviation). `reference/capture.py` drives it with
-Playwright + `/usr/bin/chromium`, restarting the container per case (the legacy keeps
-results in `<<-` globals, so outputs otherwise depend on run order) and retrying when a
-Shiny download race returns the HTML home page. `tests/fixtures/golden/` holds 65 cases
-(3.9 MB): CSV + XLSX for standard and seamless, `cpf/cpfe/cpff.html` and one screenshot
-as UI reference. Shard over N containers with `--shard i/N --container C --url U`.
+All committed on `static-build`; `make test` = 357 passed, 14 skipped by design
+(2026-12-22; the skips are the seamless export, which has no extended layout).
 
-**Core (pure Python, no HTML):** `sequence.py` (IUPAC, revcomp, 2-bit codec, `iupac_fits`),
-`variants.py` + `data/cas12a_variants.json` (14-slot cascade), `pam.py` (4 windows, hit
-table, distance/sort formulas), `crrna.py` (spacer, 4-rule ranking), `attribution.py` +
-`data/attribution_rules.json` (36 ordered rules, last wins), `oligos.py` (M1, M2, M2*, M3,
-M4, phosphorothioates), `design.py` (`Request` -> `Design`), `export.py` (CSV + XLSX).
-There is no legacy mode: fixed defects stay fixed.
+**The port.** `static/core/*.js` is a line-for-line port of the Python core (~990 lines). It was
+validated before the Python was deleted: 400 random requests (random targets with planted PAMs, random
+variant sets, arm lengths, phosphorothioates, extension sizes, custom variants) compared on the design
+JSON, the CSV and the XLSX cells of both methods with and without the extended layout, plus all 9,776
+reachable attribution inputs: **0 differences**. After that the oracle gate itself was pointed at the JS
+core and passes unchanged (D1 57, D7 22, D11 4, D16 2, D17 25; 24 of 51 cases byte-identical).
 
-**Oracle gate:** `tests/test_parity.py` compares CSV and XLSX with the golden fixtures for
-every captured case (standard and seamless, +/- phosphorothioates, +/- extended space,
-extended-only, custom PAM + direct repeat). Every difference must be claimed by a
-registered divergence in `tests/divergences.py` (D1, D7, D8, D11, D16, D17); per-id row
-totals are pinned, so any other change fails. 24 of 51 cases are byte-identical.
-`tests/test_divergences.py` proves each fix on its own terms; `tests/test_attribution.py`
-exhaustively checks the rule table (no dead rule, Lb slots always get the Lb repeat).
-`make findings` prints the numbers for the report.
+**Tests.** `tests/jscore.py` keeps one `node tools/design.mjs` process open and answers JSON requests, so
+the oracle gate (`test_parity.py`), the divergence registry and `test_divergences.py` drive the exact
+code the page runs. `tests/js/*.test.mjs` (Node's built-in runner, run from `tests/test_js.py`) cover the
+Ensembl client, the range-request reader, the bundled-first decision, the API layer, the exhaustive
+attribution table and an independent unzip of the XLSX package. `tests/test_flanks_format.py` has Python
+write the tables and JavaScript read them back. `tests/test_ui.py` (Chromium) serves a temporary copy of
+`static/` with `tools/serve.py`, intercepts Ensembl in the browser and asserts, among other things, that a
+current bundled table answers with exactly two range requests and no REST lookup.
 
-**Ensembl:** `ensembl.py` - REST-only (`/lookup/id` + `/sequence/region`), typed errors,
-retry/429 handling, offline mock tests + one `-m network` test that reproduces the legacy
-TOMM70 example exactly. `Translation.start/end` INCLUDE the STOP codon; window is
-`[S-200, S+202]` (minus) / `[E-202, E+200]` (plus); the code asserts a stop codon sits at
-201-203. The Ensembl gene lookup is ~19 s; gene symbol is derived from the transcript
-`display_name` instead.
+**Offline tables.** `pipeline/build_flanks.py` -> `static/flanks/` (gitignored): per species `*.keys`
+(8 B/transcript) + `*.rec` (121 B: 101-byte window + 20-byte gene name) + `index.json` (every 1024th key).
+Measured on Ensembl 116: 547,065 transcripts, 68 MB. A lookup is two range requests (8,192 + 121
+bytes); 20,000 random lookups matched the Python reader exactly, absent ids are clean misses.
 
-## Findings that cost time (read before touching ranking or the oracle)
+**Deployment.** `deploy/nginx-static.conf` (heavily commented: gzip must be off for `flanks/` or ranges
+silently degrade to whole-file downloads), `deploy/Dockerfile` (nginx), `tools/check_deploy.mjs`
+(`make check-deploy URL=...`). The image was built and run: all 16 checks pass on real nginx, and in a
+browser against it all five species resolve in ~65 ms with only `/info/data` going to Ensembl. The check
+also caught a real bug on first run: `static/style.css` had mode 0600 and nginx answered 403, so the
+Dockerfile now does `chmod -R a+rX`.
 
-- **Ranking has a hidden fourth rule in the legacy HTML-rendering code**
-  (`app.R:3111-3557`): a `reverse*` hit whose crRNA ends within 1 nt of the STOP codon is
-  penalised +1. Now explicit in `crrna.stop_gap`. It was found by instrumenting a patched
-  copy of `app.R` in a scratch container (`message()` at the sort) - that technique, plus
-  running extracted legacy statements with `docker exec ... Rscript`, is far faster than
-  inferring from the UI. Do the same for anything else that disagrees.
-- `rvei` (extended size) defaults to **50**, so extended windows are always computed.
-- With no confined hit the legacy takes a different branch (extended-only, `app.R:4240+`)
-  and shows no `#cpf` table, but the extended box still works and the downloads appear; the
-  capture waits for `#extended` instead of `#cpf table`. Pinned (D21). Its workbook has no
-  empty `17 nt search space` sheet.
-- The legacy app crashes with `Other` ticked alone (same cause as `enAsCas12a` alone, D14);
-  the custom-PAM fixtures tick LbCas12a (TTTV) too.
+**What changed against `master`.** No `/api`: the page calls the core directly (`designJson`,
+`exportFile`, `lookupTarget`). XLSX is written in the browser by `core/xlsx.js` (a minimal OOXML + ZIP
+writer using `CompressionStream`). Ensembl is called with plain GETs (content type in the query string)
+so no CORS preflight; `Retry-After` is unreadable from JS, so 429 back-off is a fixed schedule. Analytics
+are enabled via `static/config.json` instead of an environment variable. Scripted use moves from HTTP to
+`node tools/design.mjs`.
 
-## What else exists now
+**Transcript source setting.** `static/config.json` has `transcript_source`: `"auto"` (default,
+bundled table first when it is the current Ensembl release) or `"ensembl-first"` (REST first, bundled table
+only on an outage; implemented in `core/target.js` by skipping the bundled-first branch, reusing the
+existing outage fallback). The config promise is awaited before a lookup, so the first lookup cannot
+race the setting.
 
-- `annotate.py` — typed duplex segments in target coordinates; tests check every segment
-  against the PAM/spacer/arm of the oligo it describes (all four windows).
-- `api.py` / `main.py` — `/api/config`, `/api/design`, `/api/export/{csv,xlsx}`,
-  `/api/target/{id}` (`?source=auto|ensembl|bundled`), `/api/templates`, `/download/*`,
-  `/healthz`. Limits follow the legacy form (arms 1-200, ext 1-100, 1-20 PS).
-- `pipeline/build_flanks.py` + `app/localdb.py` — offline tables (not committed; `make
-  flanks`, ~10 min and ~3 GB of downloads). Skips and counts split stop codons, windows off
-  the chromosome and N. FTP layout differs per species; files are discovered from the
-  directory listings (`discover`, `pick_fasta`).
-- `static/` — the frontend: six tabs, live design (no Compute button), duplex figure,
-  seamless view, downloads, optional GA via `data-track` attributes. `tests/test_ui.py`
-  drives it in Chromium (`make test-ui`).
-- `deploy/` (Dockerfile, systemd unit, nginx), `.github/workflows/test.yml`, `.dockerignore`.
-  The image was built and smoke-tested (healthy, 547k transcripts loaded, FBtr and ENST
-  resolved offline).
-- New legacy findings logged on the way: D22 (a long 3'-arm aborts the legacy result),
-  D23 (nothing checks the STOP codon).
+**Template list PDF.** Generated from `static/data/templates.json` by `tools/make_template_list.py`
+(`make template-list`); guarded by `tests/test_template_list.py`. The legacy PDF was LaTeX with no source
+anywhere and a misaligned page-2 header (BUGFIX-LOG D24).
 
-## Second round (first hands-on feedback)
+**Colouring and annotations (legacy parity).** Oligo parts are typed segments (`core/segments.js`: M1, M2,
+M2*, M3, M4, tiled exactly over the string incl. phosphorothioate `*`; JSON fields `segments`, `m1.segments`,
+`seamless_fixed`) that the page colours with the legacy palette (`--c-*` tokens), with a colour key line above
+each table. STEP 1 shows the legacy 57-nt window (10 + 17 + STOP + 17 + 10) with the +/-17 nt PAM window in
+teal on both strands (the legacy app coloured the downstream 17 nt only on the reverse strand; the schema
+`searchspace_c.png` shows both, so that inconsistency is not reproduced); the extended search space is shown in
+violet-red with `searchspace_e.png`. The selected-oligo diagram is a sticky bottom panel built from character
+rows on a 1ch CSS grid (bars for the 5'/3' arm, arrow rows, strands) so nothing can be clipped: the previous
+version drew the cut arrows with absolutely positioned pseudo-elements inside an `overflow:auto` box, which
+clipped them, and its window excluded the 5' arm (`annotate.view` now includes both arms). Each strand is drawn with a one-character gap exactly at its own cut, with that strand's arrow in the gap
+(top strand ▼ at the left cut, bottom strand ▲ at the right cut), so the strands are offset by one column
+across the 5-nt overhang and line up again outside it; an earlier version put the gaps at the other strand's
+cut, which looked wrong against the arrows. The homology arms are shaded behind the nucleotides on both
+strands (grid items overlapping in one row, so PAM/target colours are untouched) and drawn as labelled bars.
+The selected-oligo box is titled "Oligo-dependent search space targeting – Selected oligo: <oligo name>". Its two bar rows carry the
+arm labels ("5'HA 90 nt", "3'HA 55 nt (M3)") in the same fixed right-hand column as "- direct strand" /
+"- reverse strand": one width in every row, opaque, never wrapping, always in view, so nothing slides over a label
+(an earlier version labelled the bars with per-bar sticky labels, which behaved differently for the long 5' arm
+and the short 3' arm). All three strand displays (STEP 1, the extended search space, the selected oligo) carry 5'/3' marks at the
+left and "- direct strand" / "- reverse strand" labels at the right; both stay in view (sticky) when the box
+is scrolled. The stop codon is bold and red on both strands of the selected-oligo diagram, also where it overlaps
+PAM or target.
 
-- Theme: opens **light**, Auto/Light/Dark toggle in the header (stored in `localStorage`, applied
-  before first paint); dark mode puts the black-line-art figures on a white backdrop.
-- Lookups: `/api/target` answers from the bundled table, with no REST call, when its release equals
-  the live one (probe cached 24 h, 2 s timeout); a newer live release or an unbundled id goes to REST.
-  ~0.06 s measured for human/fly/zebrafish. Fly transcript names (`CG10089-RE`) no longer cost a
-  second lookup. The name follows the transcript and is sanitised (`safe_name`): 5,209 zebrafish and
-  463 fly gene names used to be rejected by the name pattern.
-- STEP 5 shows only the selected method's half of `PCR_tagging_schemas.png` (CSS crop at the
-  all-white band, rows 459-481), and the duplex stays visible for seamless (M3 carries the same
-  3'-arm; `seamless_m2` rows zip onto `confined`). The dead `Help/View?id=151` link is gone; the
-  retrieved id links to `https://www.ensembl.org/id/<ID>` (could not be verified from the sandbox).
+**Invalid extended search size.** The size must be a whole number from 1 to 100. Otherwise the computation is
+aborted with a message below the field, while the field and the last valid results stay up (dimmed, downloads
+disabled). The field lives inside `#results`, so hiding the results would also hide the field to be corrected.
 
 ## Next steps
 
-1. **Awaiting the lab** — #1 `direct*` arm start (+200 in use) and #12 `MCCC`
-   enzyme/direct repeat; evidence in `BUGFIX-LOG.md`.
-2. **Deploy:** run `make flanks`, `make docker`, put nginx in front; keep the legacy
-   container available for a grace period. Decide the GA id (default off) and, if enabled,
-   match the consent text.
-3. Before go-live: review the About tab text (the update log still ends in 2022 — add the
-   rewrite and the fixes from `BUGFIX-LOG.md`), and check the template links and downloads.
-4. Out of scope, later: `pMaCTag-2A-*` cassettes and the 5'-biotin toggle.
-5. Write the bug-fix report from `BUGFIX-LOG.md` (`make findings` regenerates the numbers).
+1. **No oligo question is open.** #1 (`direct*` arm start: +200) and #12 (`MCCC`: AsCas12a) were decided
+   on 2026-12-23; evidence in `BUGFIX-LOG.md`. Item 4 below still needs a lab decision.
+2. **Decide between `master` (FastAPI) and `static-build`.** The static branch is simpler to host and
+   cannot go down with an app server; the cost is that the visitor's browser talks to Ensembl and the
+   HTTP API is gone. Both pass the same oracle gate.
+3. Before go-live:
+   - Privacy statement (Impressum & Privacy tab, EN/DE): a draft. The university DPO must review it and the 8
+     `<mark class="todo">` placeholders must be filled (`make check-release` fails until then);
+     `tests/test_privacy_statement.py` asserts the count of 8, so change that test at the same time.
+   - Git: no remote is configured in this clone. Push to the final repository, let CI run, add the
+     "Report an issue" link.
+   - Check the external links (template list, About) from a normal network; the build sandbox gets 403s.
+   - Deploy with `flanks/` or without, install the nginx and logrotate configuration (README "Logging and usage
+     statistics (nginx)"), set the real `server_name` and HTTPS (the shipped config is port 80 with an example host), then run `make check-deploy URL=...` against the real host.
+   - Analytics stay off unless a consent mechanism is added. The About tab is done (v2 entry, 02.12.2026).
+4. **Seamless + extended search space stays out** (decision, 2026-12-23). The legacy app meant to exclude
+   it too (`app.R:3920`, "extended search not desired for seamless tagging"; `appUI.R:553`, "TODO: exclude
+   for seamless???"), but it only hid the panel: the stacked table at `4517` survives a method switch, so
+   the seamless downloads could still emit M2*/M3 rows for extended-space sites, with one M3 taken from the
+   first row. BUGFIX-LOG D25 has the mechanism and the evidence (read from the source, not reproduced in
+   the running app). Here it is structural: `core/export.js seamlessRecords` reads `d.confined` only,
+   `api.exportFile` ignores `extended` for seamless, `app.js` hides the extension control, and
+   `tests/js/api.test.mjs` pins it.
+   **To implement it later**, M3 must be reported per site rather than once per table: confined sites all
+   share one 3'-arm (it starts at 204 wherever the PAM is), extended sites are each anchored at their own
+   cut. That changes the oligo set a user orders, so it needs a lab decision first.
+5. Out of scope, later: `pMaCTag-2A-*` cassettes and the 5'-biotin toggle.
 
 ## Working agreements
 
-- Pure functions in `app/*.py`; no HTML in the computation layer. The single worst
+- Pure functions in `static/core/*.js`; no DOM in the computation layer. The single worst
   property of the legacy code is that the oligo and its coloured markup were the
   same string, which is why the CSV and the display drifted apart.
 - Encode design rules as **data** (`data/cas12a_variants.json`), not as `if/elif`

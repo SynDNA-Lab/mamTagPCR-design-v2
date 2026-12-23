@@ -17,9 +17,18 @@
   --m2: #3a6fd8;
   --m3: #0a8fc2;
   --m4: #0b9b8e;
-  --pam: #0f9d83;
-  --pam-ext: #c2255c;
-  --spacer: #d9730d;
+  /* oligo parts, as the legacy app coloured them (CSS named colours, slightly darkened where text needs it) */
+  --c-arm5: #008000;      /* green: 5'-homology arm of M1 */
+  --c-primer: #1e90ff;    /* DodgerBlue: primer-binding part of M1 */
+  --c-arm3: #5b8de8;      /* CornflowerBlue: 3'-homology arm of M2 / M3 */
+  --c-polyiii: #a52a2a;   /* brown: Pol III terminator */
+  --c-spacer: #f08a00;    /* orange: crRNA spacer / direct repeat encoding sequence, target */
+  --c-side: #7d7d7d;      /* grey: primer-binding sides */
+  --c-polya: #e8261a;     /* red: poly(A) site of M2* */
+  --c-m4s: #2fc4b4;       /* turquoise: M4 */
+  --pam: #35b48f;         /* MediumAquaMarine: PAM / search space */
+  --pam-ext: #c71585;     /* MediumVioletRed: PAM / extended search space */
+  --spacer: #f08a00;
   --stop: #c0182b;
   --focus: #0b5cad;
   --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -31,7 +40,9 @@
   --bg: #12161b; --fg: #e4e9ee; --muted: #a8b3bf; --hint: #6cc9ec; --accent: #ff8a9b;
   --line: #34404d; --panel: #1a2028; --link: #86bcff; --err: #ff8590;
   --m1: #62d062; --m2: #7da6ff; --m3: #4ec3f0; --m4: #3ed1c3;
-  --pam: #3fd2b3; --pam-ext: #ff7fae; --spacer: #ffa24d; --stop: #ff8590; --focus: #86bcff;
+  --c-arm5: #5fd05f; --c-primer: #4ea9ff; --c-arm3: #86a9ff; --c-polyiii: #e08a7a; --c-spacer: #ffb347;
+  --c-side: #a3acb5; --c-polya: #ff6b61; --c-m4s: #3ed1c3;
+  --pam: #4fd6b0; --pam-ext: #ff7fc0; --spacer: #ffb347; --stop: #ff8590; --focus: #86bcff;
 }
 /* The legacy figures are black line art on a transparent background: give them a paper
    surface in the dark scheme so they stay legible. */
@@ -66,6 +77,7 @@ h3 { font-size: 1.1rem; margin: 1.4em 0 .4em; }
 .top { border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
 .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .top h1 { font-size: 1.25rem; margin: 10px 0 0; }
+.v2 { color: var(--accent); font-weight: 700; }
 .theme { display: inline-flex; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .theme button { background: transparent; color: var(--fg); border: 0; border-radius: 0; padding: 4px 12px; font-size: .85rem; }
 .theme button + button { border-left: 1px solid var(--line); }
@@ -127,9 +139,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* colour keys */
 .c-m1 { color: var(--m1); } .c-m2 { color: var(--m2); } .c-m3 { color: var(--m3); } .c-m4 { color: var(--m4); }
 .plain { font-weight: 400; color: var(--fg); }
-.k-pam { color: var(--pam); font-weight: 700; } .k-pam-ext { color: var(--pam-ext); }
-.k-spacer { color: var(--spacer); font-weight: 700; } .k-stop { color: var(--stop); font-weight: 700; }
-.k-h3 { color: var(--m2); font-weight: 700; }
+/* legend colours for the extended-search heading */
+.k-pam-ext { color: var(--pam-ext); }
 
 /* data tables */
 table.data { border-collapse: collapse; width: 100%; font-size: .9rem; }
@@ -151,25 +162,82 @@ tr.starred td { color: var(--muted); }
 .notice { border-left: 4px solid var(--hint); background: var(--panel); padding: 8px 12px; margin: 8px 0; }
 .notice.warn { border-color: var(--spacer); }
 
-/* search-space + duplex figure */
-.nt { display: inline-block; width: 1ch; text-align: center; position: relative; }
-.strand { white-space: pre; line-height: 1.7; }
-.strand .lab { display: inline-block; width: 3.2em; color: var(--muted); }
-.pam .nt-pam { color: var(--pam); font-weight: 700; }
-.nt.t-pam { color: var(--pam); font-weight: 700; }
-.nt.t-pam.ext { color: var(--pam-ext); }
-.nt.t-spacer { color: var(--spacer); font-weight: 700; }
-.nt.t-stop { color: var(--stop); font-weight: 700; background: color-mix(in srgb, var(--stop) 14%, transparent); }
-.nt.t-h3 { background: color-mix(in srgb, var(--m2) 22%, transparent); }
-.nt.t-h5 { background: color-mix(in srgb, var(--m1) 22%, transparent); }
-.nt.cut-top::before, .nt.cut-bot::after {
-  position: absolute; left: -.5ch; width: 1ch; text-align: center; font-size: .7em; color: var(--fg);
+/* --- oligo parts (the legacy colours): used in the tables and in the key lines above them --- */
+.o-arm5 { color: var(--c-arm5); }
+.o-primer { color: var(--c-primer); }
+.o-arm3 { color: var(--c-arm3); }
+.o-polIII { color: var(--c-polyiii); }
+.o-spacer { color: var(--c-spacer); }
+.o-dr { color: var(--c-spacer); text-decoration: underline; text-decoration-color: var(--fg); text-underline-offset: 2px; }
+.o-side, .o-m3side { color: var(--c-side); }
+.o-polya { color: var(--c-polya); }
+.o-polya-stop { color: var(--c-polya); text-decoration: underline; text-underline-offset: 2px; }
+.o-m4 { color: var(--c-m4s); }
+.key { font-size: .85rem; margin: .6rem 0 .3rem; }
+.key strong { color: var(--fg); }
+td.crrna-head, th.crrna-head { white-space: normal; }
+
+/* --- search-space panels (STEP 1 and the extended search space) --- */
+.ss { font-size: .9rem; padding: .3rem 0; }
+.ss { overflow-x: auto; }
+.ssline { display: flex; white-space: pre; line-height: 1.55; width: max-content; min-width: 100%; }
+.ssseq { flex: 0 0 auto; }
+/* 5'/3' mark at the left, "direct / reverse strand" at the right; both stay in view when the box is scrolled */
+.sslab-l, .dlab { flex: 0 0 3ch; color: var(--muted); position: sticky; left: 0; background: var(--bg); z-index: 3; }
+/* the label columns have one fixed width in every row and never wrap: nothing can slide over a label, and a label
+   cannot be squeezed into two lines */
+.sslab-r, .drlab { color: var(--fg); position: sticky; right: 0; background: var(--bg); padding-left: 1.2ch; z-index: 3;
+  flex: 0 0 auto; white-space: nowrap; }
+.drlab, .dlab { align-self: stretch; display: flex; align-items: center; }  /* labels cover their whole row, so even an empty one hides what slides under it */
+.drlab { box-sizing: border-box; flex: 0 0 10.5rem; width: 10.5rem; }  /* one width in every row, whatever the font size */
+.ss-teal { color: var(--pam); }
+.ss-ext { color: var(--pam-ext); }
+.ss-stop { color: var(--stop); font-weight: 700; }
+.sslabel { color: var(--fg); }
+
+#results.stale #out-fueller, #results.stale #out-seamless, #results.stale #ext-out, #results.stale #duplex-panel { opacity: .5; filter: grayscale(.4); }
+
+/* --- the selected oligo: pinned to the bottom of the window while the tables are scrolled --- */
+.selected-oligo {
+  position: sticky; bottom: 0; z-index: 4; margin-top: 1.5rem; padding: .5rem 14px .6rem;
+  background: var(--bg); border-top: 2px solid var(--line); box-shadow: 0 -8px 14px -10px rgba(0, 0, 0, .35);
 }
-.nt.cut-top::before { content: "\25BC"; top: -1.15em; }
-.nt.cut-bot::after { content: "\25B2"; bottom: -1.15em; }
-.nt.ruler { color: var(--muted); font-size: .7em; }
-.overhang { text-decoration: underline; }
-.cut-legend { font-size: .8em; }
+.selected-oligo[hidden] { display: none !important; }
+.so-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.so-head h3 { margin: .2rem 0; font-size: 1rem; }
+.so-sep { color: var(--muted); }
+.so-selected { font-weight: 600; }
+#so-name { font-family: var(--mono); font-weight: 500; }
+#so-toggle { padding: 2px 12px; font-size: .8rem; }
+.so-legend { margin: .2rem 0 .4rem; }
+.so-arrow { font-size: .85em; }
+.so-key { font-weight: 600; }
+.so-key { padding: 0 .3em; border-radius: 2px; }
+.so-key-arm5 { color: var(--c-arm5); background: color-mix(in srgb, var(--c-arm5) 22%, transparent); }
+.so-key-arm3 { color: var(--c-arm3); background: color-mix(in srgb, var(--c-arm3) 24%, transparent); }
+#duplex { overflow-x: auto; overflow-y: hidden; padding: .1rem 0 .3rem; }
+.dwrap { position: relative; width: max-content; font-size: .95rem; }
+.drow { display: flex; align-items: flex-start; min-height: 1.45em; }
+.dgrid { display: grid; line-height: 1.45; }
+.dc { white-space: pre; text-align: center; position: relative; z-index: 1; }
+.dgrid { z-index: 0; }
+.dshade { align-self: stretch; z-index: 0; border-radius: 2px; }
+.dshade-homology5 { background: color-mix(in srgb, var(--c-arm5) 24%, transparent); }
+.dshade-homology3 { background: color-mix(in srgb, var(--c-arm3) 26%, transparent); }
+.darr { font-size: .9em; line-height: 1; color: var(--fg); }
+.o-pam { color: var(--pam); font-weight: 700; }
+.o-pam.ext { color: var(--pam-ext); }
+.o-target { color: var(--spacer); font-weight: 700; }
+.o-stop, .o-stop.o-target, .o-stop.o-pam { color: var(--stop); font-weight: 800; }  /* bold AND red: bold alone is hard to tell apart */
+.o-overhang { text-decoration: underline; text-underline-offset: 3px; }
+.dbar { display: block; align-self: start; }
+.dbar::before { content: ""; display: block; height: 7px; border-radius: 3px; background: var(--bar); }
+.dbar-homology5 { --bar: var(--c-arm5); } .dbar-homology3 { --bar: var(--c-arm3); }
+.drlab-arm5, .drlab-arm3 { font-size: .8rem; line-height: 1.15; }
+.drlab-arm5 { color: var(--c-arm5); } .drlab-arm3 { color: var(--c-arm3); }
+.drow-bar { min-height: 0; align-items: center; height: 1.3em; }
+.drow-arrow { min-height: 0; height: .95em; }
+@media (max-width: 700px) { .selected-oligo { position: static; box-shadow: none; } }
 
 @media (max-width: 560px) {
   h2 { font-size: 1.2rem; }
@@ -180,9 +248,17 @@ tr.starred td { color: var(--muted); }
 /* STEP 5 scheme: the two-panel PNG (Seamless on top, Standard below, separated by an all-white
    band at rows 459-481 of 2069x912) shows only the panel of the selected method. */
 .schematic {
-  width: 100%; max-width: 1000px; margin: 8px 0 4px; background: #fff url(/static/assets/PCR_tagging_schemas.png) no-repeat;
+  width: 100%; max-width: 1000px; margin: 8px 0 4px; background: #fff url(assets/PCR_tagging_schemas.png) no-repeat;
   background-size: 100% auto; border: 1px solid var(--line); border-radius: 6px;
 }
 .schematic[data-method="seamless"] { aspect-ratio: 2069 / 459; background-position: top; }
 .schematic[data-method="fueller"] { aspect-ratio: 2069 / 430; background-position: bottom; }
 code { font-family: var(--mono); font-size: .9em; }
+
+/* privacy statement */
+.legal details { border-top: 1px solid var(--line); padding: .6rem 0; }
+.legal summary { cursor: pointer; font-size: 1.05rem; }
+.legal h3 { font-size: 1rem; margin: 1.1em 0 .3em; }
+.legal p, .legal li { max-width: 78ch; }
+mark.todo { background: #fff3b0; color: #5a4a00; padding: 0 .25em; border-radius: 3px; }
+:root[data-scheme="dark"] mark.todo { background: #5b4b00; color: #ffe9a0; }

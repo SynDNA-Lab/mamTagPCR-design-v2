@@ -4,66 +4,70 @@ from __future__ import annotations
 
 import pytest
 
-from app import oligos
-from app.annotate import annotate
-from app.pam import DC, DE, RC, RE
-from app.sequence import reverse_complement
-from tests.test_divergences import _design, _rows
-from tests.test_parity import TARGETS, VARIANT_SETS
+from tests.jscore import core
+from tests.test_divergences import _body
+from tests.test_parity import TARGETS
 
 CASES = [(t, v) for t in TARGETS for v in ("all", "lbtttv_enas")]
+COMP = str.maketrans("ACGT", "TGCA")
+rc = lambda s: s.translate(COMP)[::-1]
+
+
+def _rows(d):
+    return d["confined"] + d["extended"]
 
 
 @pytest.mark.parametrize("target,variants", CASES)
 def test_segments_reproduce_pam_spacer_and_arms(target, variants):
-    d = _design(target, variants=variants)
-    t = d.request.target
-    seen = set()
+    body = _body(target, variants=variants)
+    d = core().design(body)
+    t = d["target"]
+    windows = set()
     for row in _rows(d):
-        ann = annotate(d, row)
-        pam, sp = ann.of("pam"), ann.of("spacer")
-        top = lambda s: t[s.start : s.end]
-        assert 0 <= sp.start and sp.end <= 403 and sp.length == 20
-        if row.hit.window in (DC, DE):
-            assert top(pam) == row.hit.pam
-            assert reverse_complement(top(sp)) == row.spacer
+        seg = {s["kind"]: s for s in row["annotation"]["segments"]}
+        pam, sp = seg["pam"], seg["spacer"]
+        top = lambda s: t[s["start"]:s["end"]]
+        assert 0 <= sp["start"] and sp["end"] <= 403 and sp["end"] - sp["start"] == 20
+        if row["window"] in ("direct", "direct*"):
+            assert top(pam) == row["pam"]
+            assert rc(top(sp)) == row["spacer"]
         else:
-            assert reverse_complement(top(pam)) == row.hit.pam
-            assert top(sp) == row.spacer
-        assert top(ann.of("stop")) == t[200:203]
-        h3 = ann.of("homology3")
-        assert oligos.strip_ps(row.sequence)[: d.request.three_ha] == reverse_complement(top(h3))
-        assert top(ann.of("homology5")) == d.m1.replace("*", "")[: d.request.five_ha]
-        seen.add(row.hit.window)
-    assert seen  # the case exercised something
+            assert rc(top(pam)) == row["pam"]
+            assert top(sp) == row["spacer"]
+        assert top(seg["stop"]) == t[200:203]
+        assert row["sequence"].replace("*", "")[:55] == rc(top(seg["homology3"]))
+        assert top(seg["homology5"]) == d["m1"]["sequence"].replace("*", "")[:90]
+        windows.add(row["window"])
+    assert windows  # the case exercised something
 
 
 def test_every_search_window_is_covered_by_the_matrix():
     seen = set()
     for t, v in CASES:
-        d = _design(t, variants=v)
-        seen |= {r.hit.window for r in _rows(d)}
-    assert seen == {DC, RC, DE, RE}
+        seen |= {r["window"] for r in _rows(core().design(_body(t, variants=v)))}
+    assert seen == {"direct", "reverse", "direct*", "reverse*"}
 
 
 def test_cleavage_is_measured_from_the_pam_proximal_edge():
     """Cuts fall 18 nt (PAM strand) and 23 nt (other strand) past the PAM, moving away from it."""
-    d = _design("tomm70")
-    for row in _rows(d):
-        ann = annotate(d, row)
-        pam = ann.of("pam")
-        if row.hit.window in (DC, DE):  # protospacer runs rightwards from the PAM
-            assert (ann.cut_pam_strand, ann.cut_other_strand) == (pam.end + 18, pam.end + 23)
+    for row in _rows(core().design(_body("tomm70"))):
+        a = row["annotation"]
+        pam = next(s for s in a["segments"] if s["kind"] == "pam")
+        if row["window"] in ("direct", "direct*"):  # protospacer runs rightwards from the PAM
+            assert (a["cut_pam_strand"], a["cut_other_strand"]) == (pam["end"] + 18, pam["end"] + 23)
         else:  # protospacer runs leftwards from the PAM
-            assert (ann.cut_pam_strand, ann.cut_other_strand) == (pam.start - 18, pam.start - 23)
+            assert (a["cut_pam_strand"], a["cut_other_strand"]) == (pam["start"] - 18, pam["start"] - 23)
 
 
-def test_view_covers_stop_and_all_drawn_segments():
-    d = _design("tomm70")
+def test_view_covers_both_homology_arms_and_the_legacy_window():
+    """The 5' arm used to be excluded, so the 90-nt arm was never in view."""
+    d = core().design(_body("tomm70", ext=50))
     for row in _rows(d):
-        a = annotate(d, row)
-        lo, hi = a.view
-        assert lo <= 200 and hi >= 203
-        for s in a.segments:
-            if s.kind != "homology5":
-                assert lo <= s.start and s.end <= hi
+        a = row["annotation"]
+        lo, hi = a["view"]
+        assert lo <= 173 and hi >= 230  # the legacy 57-nt window: 27 nt either side of the stop codon
+        for s in a["segments"]:  # every segment, homology5 included
+            assert lo <= s["start"] and s["end"] <= hi, (row["name"], s)
+        assert lo <= 200 - 90 - 0  # the full 5' arm
+    for row in d["extended"]:
+        assert row["annotation"]["view"][1] >= 203 + 50  # reaches the end of the extension (clamped to 403)

@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tests.divergences import compare  # noqa: E402
 from tests.test_parity import (  # noqa: E402
-    TARGETS, VARIANT_SETS, _all_cases, _csv_rows, _ctx, _records, _request, design,
+    _all_cases, _csv_rows, _ctx, _records, _request,
 )
 
 
@@ -28,7 +28,7 @@ def main() -> None:
     for p in _all_cases():
         path, case = p.values
         old = _csv_rows((path / "fueller.csv").read_text())
-        new = _records(design(_request(case)), "fueller", bool(case["extended"]))
+        new = _records(_request(case), "fueller", bool(case["extended"]))
         c = compare(old, new, _ctx(case), label=path.name, examples=examples)
         n_cases += 1
         n_rows += len(old) - 2  # blank separator + M1

@@ -5,3 +5,8 @@ pipeline/cache/
 .pytest_cache/
 data/flanks/*
 !data/flanks/.gitkeep
+static/flanks/*
+!static/flanks/.gitkeep
+.DS_Store
+Screenshot*.png
+*.egg-info/

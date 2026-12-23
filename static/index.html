@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mammalian PCR tagging</title>
+<title>Mammalian PCR tagging v2</title>
 <meta name="description" content="Online oligo design tool for CRISPR/Cas12a-assisted PCR tagging of mammalian genes.">
-<link rel="icon" type="image/png" href="/static/assets/s62.png">
+<link rel="icon" type="image/png" href="assets/s62.png">
 <script>
 /* Theme before first paint (no flash). Default is light; the stored choice is
    auto | light | dark. data-scheme is what the CSS keys on (the effective light/dark). */
@@ -18,16 +18,7 @@
   apply();
 })();
 </script>
-<link rel="stylesheet" href="/static/style.css">
-{% if ga_id %}
-<script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', '{{ ga_id }}');
-</script>
-{% endif %}
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -35,7 +26,7 @@
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <h1>Mammalian PCR tagging</h1>
+      <h1>Mammalian PCR tagging <span class="v2">v2</span></h1>
       <div class="theme" role="group" aria-label="Colour theme">
         <button type="button" data-theme-set="auto" title="Follow the system setting">Auto</button>
         <button type="button" data-theme-set="light">Light</button>
@@ -48,7 +39,7 @@
       <a href="#templates" data-tab="templates">Template cassettes</a>
       <a href="#pcr" data-tab="pcr">Cassette PCR</a>
       <a href="#about" data-tab="about">About</a>
-      <a href="#impressum" data-tab="impressum">Impressum</a>
+      <a href="#impressum" data-tab="impressum">Impressum &amp; Privacy</a>
     </nav>
   </div>
 </header>
@@ -94,7 +85,7 @@
         <li>integration leads to destruction of the crRNA target site, thus preventing re-cleavage of the locus</li>
       </ul>
     </div>
-    <figure><img src="/static/assets/pcrtagging2.svg" alt="Scheme of the PCR tagging principle" loading="lazy"></figure>
+    <figure><img src="assets/pcrtagging2.svg" alt="Scheme of the PCR tagging principle" loading="lazy"></figure>
   </div>
 
   <hr>
@@ -120,7 +111,7 @@
         <li>Select/enrich positive cells</li>
       </ol>
     </div>
-    <figure><img src="/static/assets/s6.png" alt="Overview of the PCR tagging workflow" loading="lazy"></figure>
+    <figure><img src="assets/s6.png" alt="Overview of the PCR tagging workflow" loading="lazy"></figure>
   </div>
 </section>
 
@@ -147,6 +138,7 @@
           </div>
           <p id="ens-feedback" class="feedback" role="status" aria-live="polite"></p>
           <p class="small muted">Human, mouse, rat, zebrafish and fruit fly transcripts are also available offline: if Ensembl cannot be reached, the sequence is taken from a bundled table and the result says so.</p>
+          <p id="offline-note" class="small muted" aria-live="polite"></p>
         </div>
 
         <div id="seq-block">
@@ -159,14 +151,14 @@
           <p id="target-summary" class="small muted" aria-live="polite"></p>
         </div>
       </div>
-      <figure><img src="/static/assets/oligos_part.svg" alt="The M1 and M2 tagging oligos on the target locus" loading="lazy"></figure>
+      <figure><img src="assets/oligos_part.svg" alt="The M1 and M2 tagging oligos on the target locus" loading="lazy"></figure>
     </div>
 
     <div id="searchspace" hidden>
-      <h3 class="hint">Search space: &plusmn;17 nt around the stop codon</h3>
+      <p class="hint"><em>The +/- 17 nt search space for PAM sites is the following:</em></p>
       <div class="cols">
-        <div id="searchspace-seq" class="mono scroll" aria-label="Sequence around the insertion site"></div>
-        <figure><img src="/static/assets/searchspace_c.png" alt="The confined search space" loading="lazy"></figure>
+        <div id="searchspace-seq" class="ss mono scroll" role="img" aria-label="The 57 nt around the stop codon, both strands; the 17 nt either side of the stop codon are the search space for PAM sites"></div>
+        <figure><img src="assets/searchspace_c.png" alt="The confined search space: 17 nt either side of the stop codon" loading="lazy"></figure>
       </div>
       <p id="stopwarning" class="feedback error" role="alert"></p>
     </div>
@@ -202,7 +194,7 @@
           <p id="other-feedback" class="feedback error" role="alert"></p>
         </div>
       </div>
-      <figure><img src="/static/assets/crrna.svg" alt="Structure of the crRNA: direct repeat and spacer" loading="lazy"></figure>
+      <figure><img src="assets/crrna.svg" alt="Structure of the crRNA: direct repeat and spacer" loading="lazy"></figure>
     </div>
   </section>
   <hr>
@@ -225,7 +217,7 @@
         <p id="arm-feedback" class="feedback error" role="alert"></p>
         <p class="hint">The algorithm searches for possible PAM sites in the search space and generates the M1 and M2 tagging oligos as outlined in the image. Results update as you change the inputs.</p>
       </div>
-      <figure><img src="/static/assets/oligos.svg" alt="Layout of the M1 and M2 tagging oligos" loading="lazy"></figure>
+      <figure><img src="assets/oligos.svg" alt="Layout of the M1 and M2 tagging oligos" loading="lazy"></figure>
     </div>
   </section>
   <hr>
@@ -264,24 +256,41 @@
       <div id="seamless-m2"></div>
     </div>
 
-    <div id="duplex-panel" hidden>
-      <h3 class="hint">Target direct and reverse strand with <span class="k-pam">PAM</span> and <span class="k-spacer">target</span>,
-        <span class="cut-legend">&#9660;&#9650;</span> Cas12a (Cpf1) cleavage sites, <span class="k-stop">stop codon</span>,
-        <span class="k-h3" id="k-arm">3'-homology arm</span></h3>
-      <p class="small muted" id="duplex-caption"></p>
-      <div id="duplex" class="mono scroll" tabindex="0"></div>
-    </div>
-
     <div id="ext-controls">
       <hr>
       <p class="hint" id="ext-intro">Please continue by selecting extended search space below, which will widen the region to search for suitable PAM sites in the 3'UTR of the gene. In this case the homology arm of the M2 tagging oligo is adjusted in such a manner that the binding site of the guide RNA is deleted. Since this is in the 3'UTR of the gene after the insertion site of the cassette, we deem this to be non-critical.</p>
       <p class="row"><label><input type="checkbox" id="use-ext" data-track="extended"> Extended search space, number of nucleotides (max. 100):</label>
-        <input id="ext-n" type="number" min="1" max="100" value="50" disabled data-track="inp_ext"></p>
+        <input id="ext-n" type="number" min="1" max="100" step="1" value="50" disabled data-track="inp_ext" aria-describedby="ext-feedback"></p>
+      <p id="ext-feedback" class="feedback error" role="alert"></p>
       <div id="ext-out" hidden>
-        <h3 class="k-pam-ext">Extended search space</h3>
+        <div class="cols">
+          <div>
+            <p class="hint"><em>The extended search space for PAM sites is the following:</em></p>
+            <div id="ext-space" class="ss mono scroll" role="img" aria-label="The target around the stop codon with the extended search space highlighted"></div>
+          </div>
+          <figure><img src="assets/searchspace_e.png" alt="The confined and the extended search space" loading="lazy"></figure>
+        </div>
+        <h3 class="k-pam-ext">Extended search space: M2 tagging oligos</h3>
         <div id="ext-table"></div>
       </div>
     </div>
+
+    <!-- The selected oligo: pinned to the bottom of the window while the tables are scrolled -->
+    <section id="duplex-panel" class="selected-oligo" aria-labelledby="so-title" hidden>
+      <div class="so-head">
+        <h3 id="so-title">Oligo-dependent search space targeting<span class="so-sep"> &ndash; </span><span class="so-selected">Selected oligo:</span> <span id="so-name"></span></h3>
+        <button type="button" id="so-toggle" class="secondary" aria-expanded="true" aria-controls="so-body">Hide</button>
+      </div>
+      <div id="so-body">
+        <p class="small muted" id="duplex-caption"></p>
+        <p class="so-legend small" id="duplex-legend">
+          <span class="o-pam">PAM</span> &middot; <span class="o-target">target</span> &middot; <span class="o-stop">stop codon</span> &middot;
+          <span class="so-arrow">&#9660;&#9650;</span> Cas12a (Cpf1) cleavage sites &middot; <span class="o-overhang">overhangs</span> &middot;
+          <span class="so-key so-key-arm5">5'-homology arm</span> &middot; <span class="so-key so-key-arm3" id="k-arm">3'-homology arm</span>
+        </p>
+        <div id="duplex" class="mono scroll" tabindex="0" role="img" aria-label="Both strands around the selected PAM site"></div>
+      </div>
+    </section>
 
     <p class="hint" id="nextstep"></p>
 
@@ -301,8 +310,8 @@
     <div>
       <h2 class="accent">List of template cassettes</h2>
       <p class="downloads">
-        <a class="button" href="/download/pMaCTag-sequences.zip" data-track="downloadseq">Download sequence files (.zip)</a>
-        <a class="button" href="/download/template_list.pdf" data-track="downloadtemplate">Download template list (.pdf)</a>
+        <a class="button" href="downloads/pMaCTag-sequences.zip" data-track="downloadseq">Download sequence files (.zip)</a>
+        <a class="button" href="downloads/template_list.pdf" data-track="downloadtemplate">Download template list (.pdf)</a>
       </p>
       <p class="hint">The pMaCTag plasmids are available at
         <a href="https://www.addgene.org/browse/article/28197017/" target="_blank" rel="noopener">Addgene</a> and at
@@ -310,7 +319,7 @@
         If you have any further questions, please feel free to contact the corresponding author,
         <a href="mailto:m.knop@zmbh.uni-heidelberg.de">Michael Knop.</a></p>
     </div>
-    <figure><img src="/static/assets/tags.svg" alt="Tags available in the template cassettes" loading="lazy"></figure>
+    <figure><img src="assets/tags.svg" alt="Tags available in the template cassettes" loading="lazy"></figure>
   </div>
   <div class="scroll"><table id="template-table" class="data">
     <caption class="sr">Template cassettes by tag and selection marker</caption>
@@ -380,6 +389,18 @@
 
   <h2 class="accent">Updates</h2>
   <ul class="plain">
+    <li><strong>02.12.2026 &ndash; Mammalian PCR tagging v2: the whole application has been rewritten, backend and frontend.</strong>
+      <ul>
+        <li>The oligo design now runs in your browser. Results appear and update immediately when you change the target, the Cas12a variants, the homology arms or the phosphorothioate setting &ndash; there is no "Compute" button and no waiting for a server.</li>
+        <li>Ensembl transcripts are retrieved directly from Ensembl. Human, mouse, rat, zebrafish and fruit fly transcripts (including FlyBase IDs) are also available from a bundled offline table, which is used automatically when Ensembl cannot be reached. Every result states which source and which Ensembl release the sequence comes from. This replaces the human-only "local database".</li>
+        <li>All oligo sequences are coloured by their parts &ndash; homology arms, Pol III terminator, crRNA spacer and direct repeat, primer-binding sides, and the poly(A) site with its three STOP triplets for M2* &ndash; with a colour key above each table.</li>
+        <li>New view <em>Oligo-dependent search space targeting</em>: select any oligo to see both DNA strands around its PAM site with the PAM, the target, the stop codon, the staggered Cas12a cleavage sites with the overhang, and the 5'- and 3'-homology arms shaded. The view stays at the bottom of the window while you scroll through the tables.</li>
+        <li>The &plusmn;17 nt and the extended search spaces are shown on both strands with 5'/3' marks and the searched region highlighted.</li>
+        <li>The name for the oligos follows the retrieved transcript automatically.</li>
+        <li>Responsive layout for laptops and phones, and a light/dark theme switch.</li>
+        <li>The .csv and .xlsx downloads are generated in your browser for both tagging methods. The template cassette list (PDF, A4) is generated from the same data as the table on this site and cites the original publication.</li>
+        <li>The tool is now a set of static files without a server component, so it can be hosted on any web server. The discussion forum has been removed, and no third-party tracking is loaded by default.</li>
+      </ul></li>
     <li>21.06.2022 <a href="https://plasmids.eu" target="_blank" rel="noopener">plasmids.eu</a> links added to template list</li>
     <li>09.09.2020 <a href="https://www.addgene.org/137715/" target="_blank" rel="noopener">impLbCas12a</a> added to Cas12a selection</li>
     <li>04.06.2020 Ensembl ID-based target input now also through our local database possible (no dependence on Ensembl database availability)</li>
@@ -393,6 +414,21 @@
   </ul>
 
   <h2 class="accent">Bug fixes</h2>
+  <h3 class="hint">Version 2 (02.12.2026)</h3>
+  <ul>
+    <li>Selecting LbCas12a together with enAsCas12a (or impLbCas12a with enAsCas12a) no longer replaces the LbCas12a entries with duplicate enAsCas12a entries: every variant is listed under its own name and with its own direct repeat.</li>
+    <li>The direct repeat entered for a user-defined Cas12a variant is now used in its oligos; before, the AsCas12a direct repeat was always written.</li>
+    <li>Oligos with four or more A-s across the junction of crRNA spacer and direct repeat (a potential Pol III terminator) are now marked with an * and ranked down; before, only the spacer was checked. In our test cases the top-ranked oligo was never affected.</li>
+    <li>User-defined PAM sites: a 3-nt PAM no longer receives the penalty meant for unconventional 4-nt PAMs, and a PAM longer than 4 nt no longer makes the whole result disappear.</li>
+    <li>Selecting only enAsCas12a (or only a user-defined variant) no longer returns nothing.</li>
+    <li>A long 3'-homology arm no longer makes the whole result disappear without a message. Sites in the extended search space where the arm would run past the 403 nt target are reported as left out.</li>
+    <li>A warning is shown when the insertion site (positions 201&ndash;203 of the target) is not a stop codon.</li>
+    <li>The length of the forward oligo M1 no longer counts the phosphorothioate stars in the extended-search-space .csv and in the "Forward oligo" sheet of the .xlsx.</li>
+    <li>Seamless tagging .xlsx: a gene name containing "M4" no longer puts oligos on both sheets.</li>
+    <li>Results can no longer be influenced by what other visitors requested before: the previous server kept results in variables shared between sessions.</li>
+    <li>Template list (PDF): the header of the second page was shifted by one column and the tag "S-tag" was spelled differently on the two pages.</li>
+  </ul>
+  <h3 class="hint">Earlier versions</h3>
   <ul>
     <li>Fixed bug causing that impLbCas12a PAM-sites were always shown in the result table</li>
     <li>Fixed forward oligo length when choosing the phosphorothioate modification option</li>
@@ -404,16 +440,151 @@
 
 <!-- ===================================================================== Impressum -->
 <section id="tab-impressum" class="tab" hidden>
-  <figure><img src="/static/assets/impressum.png" alt="Impressum" loading="lazy"></figure>
+  <figure><img src="assets/impressum.png" alt="Impressum" loading="lazy"></figure>
   <p><a href="mailto:m.knop@zmbh.uni-heidelberg.de">m.knop (at) zmbh.uni-heidelberg.de</a><br>
      <a href="http://www.knoplab.de" target="_blank" rel="noopener">www.knoplab.de</a></p>
+
+  <div id="privacy" class="legal">
+  <h2 class="accent">Privacy statement</h2>
+  <p class="small muted">Last updated: 02.12.2026. A German version follows below (<a href="#privacy-de" data-anchor>Datenschutzerklärung</a>).</p>
+
+  <details open>
+    <summary><strong>English</strong></summary>
+
+    <h3>1. Who is responsible</h3>
+    <p>Responsible for the processing of personal data on this website within the meaning of Art. 4(7) GDPR is
+      <mark class="todo">Universität Heidelberg, Körperschaft des öffentlichen Rechts, Grabengasse 1, 69117 Heidelberg, represented by its Rector [verify the university's standard wording]</mark>.
+      The website is operated by Prof. Dr. Michael Knop, Zentrum für Molekulare Biologie der Universität Heidelberg (ZMBH) &ndash; KnopLab,
+      Im Neuenheimer Feld 282, 69120 Heidelberg, Germany, <a href="mailto:m.knop@zmbh.uni-heidelberg.de">m.knop (at) zmbh.uni-heidelberg.de</a>.</p>
+    <p>Data protection officer of Heidelberg University: <mark class="todo">[name and contact address of the university's data protection officer]</mark>.</p>
+
+    <h3>2. In short</h3>
+    <p>This website has no user accounts, sets no cookies, loads no advertising and no third-party scripts, fonts or trackers, and does not use web
+      analytics. <strong>The sequences and names you enter, the oligos that are computed and the files you download never leave your browser:</strong>
+      the design is calculated on your own computer.</p>
+
+    <h3>3. Server log files</h3>
+    <p>When you open this website, the web server (nginx) writes one line per requested file to a log file. This line contains:</p>
+    <ul>
+      <li>your IP address in <strong>shortened form</strong> (IPv4: the last block is replaced by 0; IPv6: only the first 32 bits are kept) &ndash; the full address is never written,</li>
+      <li>date and time of the request,</li>
+      <li>the HTTP method, the name of the requested file (without any query string) and the protocol version,</li>
+      <li>the HTTP status code and the number of bytes sent,</li>
+      <li>the website you came from, as a host name only (no path, no query),</li>
+      <li>the identification of your browser (user agent).</li>
+    </ul>
+    <p><strong>Purposes:</strong> secure and stable operation, error analysis, defence against misuse, and anonymous usage statistics (number of page views,
+      downloads of the template list and of the plasmid sequences, and use of the offline transcript tables). <strong>Legal basis:</strong> Art. 6(1)(f) GDPR &ndash;
+      our legitimate interest in operating a freely available scientific tool securely and in being able to show how often it is used.</p>
+    <p><strong>Storage period:</strong> the log files are deleted after 30 days. Only anonymous, aggregated figures (for example, page views per day) are kept for longer.
+      The error log of the web server is restricted to critical errors, so it is practically empty. Log files are not combined with other data and are not passed on to third parties.</p>
+    <p>Because the calculation takes place in your browser, the log files do <em>not</em> show which sequences or genes you look at, how often you start a design, or which result files you create.</p>
+
+    <h3>4. Data stored in your browser</h3>
+    <p>If you choose a colour theme (Auto / Light / Dark), your choice is stored in your browser's local storage (key <code>pcrtag-theme</code>) so that it is remembered next time.
+      This is a setting you requested, it is never sent to our server, and you can delete it at any time in your browser settings. No consent is required for it
+      (&sect; 25(2) no. 2 TDDDG). There are no cookies.</p>
+
+    <h3>5. Retrieval of transcripts from Ensembl</h3>
+    <p>If you click <em>Get sequence</em> to retrieve a transcript by its Ensembl ID, your browser contacts the Ensembl REST service (<code>rest.ensembl.org</code>) directly. Ensembl is run by the European
+      Molecular Biology Laboratory&ndash;European Bioinformatics Institute (EMBL-EBI, Hinxton, United Kingdom). That service receives <strong>your full IP address</strong> and the transcript ID you entered; we do not
+      receive or store this data and have no influence on it. Please see the privacy notice of EMBL-EBI (<a href="https://www.ebi.ac.uk/" target="_blank" rel="noopener">www.ebi.ac.uk</a>).
+      Legal basis on our side: Art. 6(1)(f) GDPR (providing the function you asked for). The transfer to the United Kingdom is covered by
+      <mark class="todo">[the European Commission's adequacy decision for the United Kingdom &ndash; verify that it is currently in force]</mark>.
+      If you paste your own 403 nt sequence instead, your browser does not contact Ensembl.</p>
+    <p>For some species an offline transcript table is delivered by this server. A lookup in it requests two small parts of a file from our server (see section 3) and nothing else; if the table is not
+      current, or if the transcript is not in it, your browser asks Ensembl as described above.</p>
+
+    <h3>6. Links to other websites</h3>
+    <p>This website links to Addgene, plasmids.eu, Ensembl, doi.org, journals and other sites. Data is only exchanged with those sites when you click a link; their own privacy statements apply.</p>
+
+    <h3>7. Hosting</h3>
+    <p>The website is hosted on a server operated by <mark class="todo">[operator of the web server, e.g. ZMBH IT / University Computing Centre, Germany]</mark>. The server may be used by
+      its administrators for operation and security; no personal data is transferred to third countries by this website itself, except for the Ensembl retrieval in section 5 that you start yourself.</p>
+
+    <h3>8. Your rights</h3>
+    <p>You have the right to access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18) and data portability (Art. 20), and the right to
+      <strong>object</strong> to processing based on Art. 6(1)(f) GDPR on grounds relating to your particular situation (Art. 21). Because log lines contain only shortened addresses, we can usually
+      not assign them to you. To exercise your rights, contact the address in section 1. You also have the right to lodge a complaint with a supervisory authority; for Heidelberg University this is
+      the State Commissioner for Data Protection and Freedom of Information of Baden-W&uuml;rttemberg (Der Landesbeauftragte f&uuml;r den Datenschutz und die Informationsfreiheit Baden-W&uuml;rttemberg,
+      Lautenschlagerstra&szlig;e 20, 70173 Stuttgart).</p>
+    <p>There is no automated decision-making and no profiling. Providing your data is not required by law or contract; without the log lines the website cannot be delivered.</p>
+
+    <h3>9. Changes</h3>
+    <p>We adapt this statement when the website or the legal situation changes. The current version is the one published here.</p>
+  </details>
+
+  <details id="privacy-de">
+    <summary><strong>Deutsch</strong> &ndash; Datenschutzerkl&auml;rung</summary>
+
+    <h3>1. Verantwortlicher</h3>
+    <p>Verantwortlicher f&uuml;r die Verarbeitung personenbezogener Daten auf dieser Website im Sinne von Art. 4 Nr. 7 DSGVO ist
+      <mark class="todo">die Universit&auml;t Heidelberg, K&ouml;rperschaft des &ouml;ffentlichen Rechts, Grabengasse 1, 69117 Heidelberg, vertreten durch die Rektorin / den Rektor [Standardformulierung der Universit&auml;t pr&uuml;fen]</mark>.
+      Betrieben wird die Website von Prof. Dr. Michael Knop, Zentrum f&uuml;r Molekulare Biologie der Universit&auml;t Heidelberg (ZMBH) &ndash; KnopLab, Im Neuenheimer Feld 282, 69120 Heidelberg,
+      <a href="mailto:m.knop@zmbh.uni-heidelberg.de">m.knop (at) zmbh.uni-heidelberg.de</a>.</p>
+    <p>Datenschutzbeauftragte(r) der Universit&auml;t Heidelberg: <mark class="todo">[Name und Kontaktadresse der/des Datenschutzbeauftragten]</mark>.</p>
+
+    <h3>2. Kurz gesagt</h3>
+    <p>Diese Website hat keine Benutzerkonten, setzt keine Cookies, l&auml;dt keine Werbung und keine Skripte, Schriften oder Tracker Dritter und verwendet keine Webanalyse.
+      <strong>Die von Ihnen eingegebenen Sequenzen und Namen, die berechneten Oligos und die heruntergeladenen Dateien verlassen Ihren Browser nicht:</strong> die Berechnung erfolgt auf Ihrem eigenen Rechner.</p>
+
+    <h3>3. Server-Logdateien</h3>
+    <p>Beim Aufruf der Website schreibt der Webserver (nginx) f&uuml;r jede angeforderte Datei eine Zeile in eine Logdatei. Sie enth&auml;lt:</p>
+    <ul>
+      <li>Ihre IP-Adresse in <strong>gek&uuml;rzter Form</strong> (IPv4: der letzte Block wird durch 0 ersetzt; IPv6: nur die ersten 32 Bit bleiben erhalten) &ndash; die vollst&auml;ndige Adresse wird nie gespeichert,</li>
+      <li>Datum und Uhrzeit der Anfrage,</li>
+      <li>die HTTP-Methode, den Namen der angeforderten Datei (ohne Query-String) und die Protokollversion,</li>
+      <li>den HTTP-Statuscode und die Anzahl der gesendeten Bytes,</li>
+      <li>die Website, von der Sie kommen, nur als Hostname (ohne Pfad und Query),</li>
+      <li>die Kennung Ihres Browsers (User-Agent).</li>
+    </ul>
+    <p><strong>Zwecke:</strong> sicherer und stabiler Betrieb, Fehleranalyse, Abwehr von Missbrauch sowie anonyme Nutzungsstatistik (Anzahl der Seitenaufrufe, Downloads der Template-Liste und der Plasmidsequenzen,
+      Nutzung der Offline-Transkripttabellen). <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO &ndash; unser berechtigtes Interesse, ein frei verf&uuml;gbares wissenschaftliches Werkzeug sicher zu betreiben und
+      seine Nutzung belegen zu k&ouml;nnen.</p>
+    <p><strong>Speicherdauer:</strong> Die Logdateien werden nach 30 Tagen gel&ouml;scht. L&auml;nger aufbewahrt werden nur anonyme, aggregierte Zahlen (z.&nbsp;B. Seitenaufrufe pro Tag). Das Fehlerprotokoll des Webservers ist auf kritische
+      Fehler beschr&auml;nkt und damit praktisch leer. Die Logdateien werden nicht mit anderen Daten zusammengef&uuml;hrt und nicht an Dritte weitergegeben.</p>
+    <p>Da die Berechnung in Ihrem Browser stattfindet, zeigen die Logdateien <em>nicht</em>, welche Sequenzen oder Gene Sie betrachten, wie oft Sie eine Berechnung starten oder welche Ergebnisdateien Sie erzeugen.</p>
+
+    <h3>4. Im Browser gespeicherte Daten</h3>
+    <p>Wenn Sie ein Farbschema w&auml;hlen (Auto / Light / Dark), wird Ihre Auswahl im lokalen Speicher Ihres Browsers abgelegt (Schl&uuml;ssel <code>pcrtag-theme</code>), damit sie beim n&auml;chsten Besuch erhalten bleibt.
+      Das ist eine von Ihnen gew&uuml;nschte Einstellung, sie wird nie an unseren Server &uuml;bertragen und kann jederzeit in den Browsereinstellungen gel&ouml;scht werden. Eine Einwilligung ist daf&uuml;r nicht erforderlich
+      (&sect; 25 Abs. 2 Nr. 2 TDDDG). Es werden keine Cookies verwendet.</p>
+
+    <h3>5. Abruf von Transkripten bei Ensembl</h3>
+    <p>Wenn Sie mit <em>Get sequence</em> ein Transkript &uuml;ber seine Ensembl-ID abrufen, kontaktiert Ihr Browser den Ensembl-REST-Dienst (<code>rest.ensembl.org</code>) direkt. Ensembl wird vom European Molecular Biology
+      Laboratory&ndash;European Bioinformatics Institute (EMBL-EBI, Hinxton, Vereinigtes K&ouml;nigreich) betrieben. Dieser Dienst erh&auml;lt <strong>Ihre vollst&auml;ndige IP-Adresse</strong> und die eingegebene Transkript-ID; wir erhalten und speichern
+      diese Daten nicht und haben darauf keinen Einfluss. Bitte beachten Sie die Datenschutzhinweise von EMBL-EBI (<a href="https://www.ebi.ac.uk/" target="_blank" rel="noopener">www.ebi.ac.uk</a>).
+      Rechtsgrundlage auf unserer Seite: Art. 6 Abs. 1 lit. f DSGVO (Bereitstellung der von Ihnen gew&uuml;nschten Funktion). Die &Uuml;bermittlung in das Vereinigte K&ouml;nigreich st&uuml;tzt sich auf
+      <mark class="todo">[den Angemessenheitsbeschluss der Europ&auml;ischen Kommission f&uuml;r das Vereinigte K&ouml;nigreich &ndash; aktuelle G&uuml;ltigkeit pr&uuml;fen]</mark>.
+      Wenn Sie stattdessen Ihre eigene Sequenz mit 403 nt einf&uuml;gen, kontaktiert Ihr Browser Ensembl nicht.</p>
+    <p>F&uuml;r einige Arten liefert dieser Server eine Offline-Transkripttabelle aus. Eine Abfrage darin fordert zwei kleine Dateiausschnitte von unserem Server an (siehe Abschnitt 3) und sonst nichts; ist die Tabelle nicht
+      aktuell oder das Transkript nicht enthalten, fragt Ihr Browser wie oben beschrieben bei Ensembl an.</p>
+
+    <h3>6. Links zu anderen Websites</h3>
+    <p>Diese Website verlinkt auf Addgene, plasmids.eu, Ensembl, doi.org, Fachzeitschriften und weitere Seiten. Daten werden mit diesen Seiten nur ausgetauscht, wenn Sie einen Link anklicken; es gelten deren eigene Datenschutzerkl&auml;rungen.</p>
+
+    <h3>7. Hosting</h3>
+    <p>Die Website wird auf einem Server betrieben von <mark class="todo">[Betreiber des Webservers, z.&nbsp;B. ZMBH-IT / Universit&auml;tsrechenzentrum, Deutschland]</mark>. Die Administratoren des Servers k&ouml;nnen ihn f&uuml;r Betrieb und Sicherheit nutzen;
+      diese Website &uuml;bermittelt von sich aus keine personenbezogenen Daten in Drittl&auml;nder, mit Ausnahme des von Ihnen selbst ausgel&ouml;sten Ensembl-Abrufs in Abschnitt 5.</p>
+
+    <h3>8. Ihre Rechte</h3>
+    <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), L&ouml;schung (Art. 17), Einschr&auml;nkung der Verarbeitung (Art. 18) und Daten&uuml;bertragbarkeit (Art. 20) sowie das Recht, aus Gr&uuml;nden,
+      die sich aus Ihrer besonderen Situation ergeben, der Verarbeitung auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO zu <strong>widersprechen</strong> (Art. 21). Da die Logzeilen nur gek&uuml;rzte Adressen enthalten, k&ouml;nnen wir sie in der Regel nicht Ihnen zuordnen.
+      Zur Aus&uuml;bung Ihrer Rechte wenden Sie sich an die Adresse in Abschnitt 1. Sie haben au&szlig;erdem das Recht, sich bei einer Aufsichtsbeh&ouml;rde zu beschweren; f&uuml;r die Universit&auml;t Heidelberg ist das der Landesbeauftragte f&uuml;r den Datenschutz und die
+      Informationsfreiheit Baden-W&uuml;rttemberg, Lautenschlagerstra&szlig;e 20, 70173 Stuttgart.</p>
+    <p>Eine automatisierte Entscheidungsfindung einschlie&szlig;lich Profiling findet nicht statt. Die Bereitstellung Ihrer Daten ist weder gesetzlich noch vertraglich vorgeschrieben; ohne die Logzeilen kann die Website nicht ausgeliefert werden.</p>
+
+    <h3>9. &Auml;nderungen</h3>
+    <p>Wir passen diese Erkl&auml;rung an, wenn sich die Website oder die Rechtslage &auml;ndert. Ma&szlig;geblich ist die hier ver&ouml;ffentlichte Fassung.</p>
+  </details>
+  </div>
 </section>
 
 </main>
 
 <footer class="wrap small muted">
-  <p>Mammalian PCR tagging oligo design tool. Only for non-commercial, academic or research purposes.</p>
+  <p>Mammalian PCR tagging v2 &ndash; oligo design tool. Only for non-commercial, academic or research purposes. <a href="#impressum">Impressum &amp; privacy statement</a></p>
 </footer>
-<script src="/static/app.js" defer></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
