@@ -12,11 +12,13 @@ app in `../mammalian_PCR_tagging_oligo_design_tool` — unmaintainable and painf
 deploy (118 pinned packages, 34 Bioconductor). It stays untouched; it is the
 reference oracle.
 
-**Stack (branch `static-build`)**: a purely static site. HTML/CSS/ES modules in `static/`; the design
-core is JavaScript (`static/core/`), run in the browser and by the test gate under Node; Python is
-only build tooling (`pipeline/`) and the pytest harness. No server process, no database. The
-FastAPI app is on `master`; this branch deleted it so the oligos are produced by exactly one
-implementation (the legacy app's worst defect was building each oligo twice, in two places).
+**Stack**: a purely static site. HTML/CSS/ES modules in `static/`; the design core is JavaScript
+(`static/core/`), run in the browser and by the test gate under Node; Python is only build tooling
+(`pipeline/`) and the pytest harness. No server process, no database. `master` is this build: the
+earlier FastAPI application was dropped when `static-build` was merged into it (2026-12-23, merge
+`8c22db9`), so the oligos are produced by exactly one implementation (the legacy app's worst defect
+was building each oligo twice, in two places). The FastAPI code stays reachable in history up to
+`8ae6858`.
 
 ## Decisions already made (do not relitigate)
 
@@ -62,10 +64,10 @@ implementation (the legacy app's worst defect was building each oligo twice, in 
 - `ftp.ensembl.org` is reachable: `pub/release-N/gtf/<species>/` and `.../fasta/<species>/dna/`
   (`current_gtf` 404s). `make flanks` downloads into `pipeline/cache` (gitignored).
 
-## State of the static-build branch
+## State of the project
 
-All committed on `static-build`; `make test` = 357 passed, 14 skipped by design
-(2026-12-22; the skips are the seamless export, which has no extended layout).
+All committed on `master`; `make test` = 357 passed, 14 skipped by design
+(2026-12-23; the skips are the seamless export, which has no extended layout).
 
 **The port.** `static/core/*.js` is a line-for-line port of the Python core (~990 lines). It was
 validated before the Python was deleted: 400 random requests (random targets with planted PAMs, random
@@ -95,7 +97,7 @@ browser against it all five species resolve in ~65 ms with only `/info/data` goi
 also caught a real bug on first run: `static/style.css` had mode 0600 and nginx answered 403, so the
 Dockerfile now does `chmod -R a+rX`.
 
-**What changed against `master`.** No `/api`: the page calls the core directly (`designJson`,
+**What changed against the FastAPI version** (history up to `8ae6858`). No `/api`: the page calls the core directly (`designJson`,
 `exportFile`, `lookupTarget`). XLSX is written in the browser by `core/xlsx.js` (a minimal OOXML + ZIP
 writer using `CompressionStream`). Ensembl is called with plain GETs (content type in the query string)
 so no CORS preflight; `Retry-After` is unreadable from JS, so 429 back-off is a fixed schedule. Analytics
@@ -143,15 +145,18 @@ disabled). The field lives inside `#results`, so hiding the results would also h
 
 1. **No oligo question is open.** #1 (`direct*` arm start: +200) and #12 (`MCCC`: AsCas12a) were decided
    on 2026-12-23; evidence in `BUGFIX-LOG.md`. Item 4 below still needs a lab decision.
-2. **Decide between `master` (FastAPI) and `static-build`.** The static branch is simpler to host and
+2. **Decided — `master` is the static build** (merge `8c22db9`, 2026-12-23). It is simpler to host and
    cannot go down with an app server; the cost is that the visitor's browser talks to Ensembl and the
-   HTTP API is gone. Both pass the same oracle gate.
+   HTTP API is gone. Both versions passed the same oracle gate. `static-build` still points at the same
+   tree and can be deleted.
 3. Before go-live:
    - Privacy statement (Impressum & Privacy tab, EN/DE): a draft. The university DPO must review it and the 8
      `<mark class="todo">` placeholders must be filled (`make check-release` fails until then);
      `tests/test_privacy_statement.py` asserts the count of 8, so change that test at the same time.
    - Git: no remote is configured in this clone. Push to the final repository, let CI run, add the
-     "Report an issue" link.
+     "Report an issue" link. The history was rewritten before any publication (2026-12-23): one author
+     identity, no local absolute paths, `.DS_Store` blobs dropped. Nothing here has ever been pushed, so
+     no force-push is involved.
    - Check the external links (template list, About) from a normal network; the build sandbox gets 403s.
    - Deploy with `flanks/` or without, install the nginx and logrotate configuration (README "Logging and usage
      statistics (nginx)"), set the real `server_name` and HTTPS (the shipped config is port 80 with an example host), then run `make check-deploy URL=...` against the real host.
@@ -174,7 +179,7 @@ disabled). The field lives inside `#results`, so hiding the results would also h
 - Pure functions in `static/core/*.js`; no DOM in the computation layer. The single worst
   property of the legacy code is that the oligo and its coloured markup were the
   same string, which is why the CSV and the display drifted apart.
-- Encode design rules as **data** (`data/cas12a_variants.json`), not as `if/elif`
+- Encode design rules as **data** (`static/data/cas12a_variants.json`), not as `if/elif`
   chains. The legacy app spent ~570 lines on what is a lookup table.
 - Every claim about legacy behaviour in a commit message or comment cites a line
   number in `app.R`.
