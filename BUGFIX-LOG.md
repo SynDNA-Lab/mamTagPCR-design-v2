@@ -23,6 +23,7 @@ ids below. No row appears or disappears — only the content of existing rows ch
 | D11 | fixed | 4 | 2 |
 | D16 | fixed | 2 | 2 |
 | D17 | fixed | 25 | 13 |
+| D25 | fixed by construction (lab decision, 2026-12-23) | — | — |
 | D12 | kept (lab decision, 2026-12-23; no code change) | — | — |
 
 Status legend: *fixed* = legacy behaviour removed; *open* = decision outstanding, the code has one
@@ -138,6 +139,37 @@ documented behaviour and no switch; *kept* = legacy behaviour is right and now e
   designed around silently. The API now returns a warning naming the three bases; the design is still
   produced, because the user may know better. Transcript-ID retrieval already refuses such targets.
 - **Tests:** `test_target_without_a_stop_codon_warns_but_still_designs`.
+
+### D25 — seamless oligos from extended-space sites, with one M3 for all of them (`app.R:3919-3921`, `4517`, `4831`)
+- **Decision:** seamless tagging keeps the confined 17-nt search space only. 2026-12-23. The rewrite
+  excludes the combination by construction, so there is nothing to switch off.
+- **Root cause:** selecting the seamless method only *hides* the extended panel
+  (`3919-3921`, comment "extended search not desired for seamless tagging"; the author's own
+  "TODO: exclude for seamless???" is still in `appUI.R:553`). It clears neither `input$extended` nor the
+  computed table, and when extended hits exist `rvoc$data` is the two tables stacked (`4517`). Both
+  seamless downloads transform that object (`4847`, `4860`).
+- **Trigger:** compute in Fueller mode with the extended space applied, switch the radio to Seamless,
+  download. No recompute happens in between.
+- **Observable effect:** M2\*/M3 rows derived from extended-space sites, listed under the sheet titled
+  `17 nt search space` (`4861`). M3 comes from the first M2 row only (`4831`, `m2_primer[1, 1:3]`), so it
+  is right for that one site and wrong for every other row: an extended-space site's 3'-homology arm is
+  anchored at its own cut, not at the STOP codon, so the arm differs per row. The wrong M3 is not
+  visibly wrong — it is a plausible oligo of the expected length.
+- **Evidence:** read from the legacy source; **not** reproduced in the running app. It is also not
+  capturable as a fixture: `reference/capture.py:210` captures the seamless method for confined cases
+  only (`methods = ["fueller"] if case.extended else ["fueller", "seamless"]`), which is why the 14
+  seamless/extended parity tests skip by design.
+- **Fix:** structural. `core/export.js seamlessRecords` builds from `d.confined` only, `api.exportFile`
+  ignores `extended` for the seamless method, and `app.js` hides the extension control in seamless mode.
+- **Tests:** `tests/js/api.test.mjs`, "the seamless download has no extended layout" — the seamless CSV
+  with `extended: true` is byte-identical to the one without.
+- **If it is implemented later:** M3 has to be reported **per site** instead of once per table. For
+  confined sites every M2 row shares one arm, so a single M3 serves the whole table; for extended sites
+  each selected site needs its own M3. That changes the set of oligos a user orders and how the table
+  presents them, so it is a lab decision, not a UI change.
+- **Report sentence:** *Seamless tagging was meant to exclude the extended search space, but the option
+  was only hidden; switching method after an extended search produced seamless oligos with a single M3
+  that was valid for just one of the listed sites. The combination is now impossible.*
 
 ---
 

@@ -156,8 +156,17 @@ disabled). The field lives inside `#results`, so hiding the results would also h
    - Deploy with `flanks/` or without, install the nginx and logrotate configuration (README "Logging and usage
      statistics (nginx)"), set the real `server_name` and HTTPS (the shipped config is port 80 with an example host), then run `make check-deploy URL=...` against the real host.
    - Analytics stay off unless a consent mechanism is added. The About tab is done (v2 entry, 02.12.2026).
-4. Seamless + extended search space is deliberately not offered (legacy excludes it; M3 would differ per
-   site) — needs a lab decision before anyone implements it.
+4. **Seamless + extended search space stays out** (decision, 2026-12-23). The legacy app meant to exclude
+   it too (`app.R:3920`, "extended search not desired for seamless tagging"; `appUI.R:553`, "TODO: exclude
+   for seamless???"), but it only hid the panel: the stacked table at `4517` survives a method switch, so
+   the seamless downloads could still emit M2*/M3 rows for extended-space sites, with one M3 taken from the
+   first row. BUGFIX-LOG D25 has the mechanism and the evidence (read from the source, not reproduced in
+   the running app). Here it is structural: `core/export.js seamlessRecords` reads `d.confined` only,
+   `api.exportFile` ignores `extended` for seamless, `app.js` hides the extension control, and
+   `tests/js/api.test.mjs` pins it.
+   **To implement it later**, M3 must be reported per site rather than once per table: confined sites all
+   share one 3'-arm (it starts at 204 wherever the PAM is), extended sites are each anchored at their own
+   cut. That changes the oligo set a user orders, so it needs a lab decision first.
 5. Out of scope, later: `pMaCTag-2A-*` cassettes and the 5'-biotin toggle.
 
 ## Working agreements

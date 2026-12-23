@@ -157,7 +157,18 @@ seamless path only. Lengths reported in the UI **exclude** the `*` characters.
 - `M3`  = `M2[:ha_length]` + `m3_side`
 - `M4`  = `m4_side` (constant, 29 nt)
 - `ha_length` = `three_ha` (+ `phosphonum` when PS is on)
-- Extended search space is disabled for seamless.
+- **Extended search space and seamless**: hidden, not prevented. The method switch calls
+  `hideElement(id = 'fluidpage_extended')` (`app.R:3919-3921`, comment *"extended search not desired
+  for seamless tagging"*; the author's own open question survives at `appUI.R:553`, *"TODO: exclude
+  for seamless???"*). Hiding the panel is all it does: it clears neither `input$extended` nor the
+  computed table. When extended hits exist, `rvoc$data` holds **both** tables stacked (`4517`,
+  `rbind('17 nt search space' = csvoutputr, 'Extended search space' = csvoutputec)`), and both
+  seamless downloads transform that object (`4847`, `4860`), so extended-space M2 rows can still
+  become M2\*/M3 rows — filed under the sheet titled `17 nt search space` (`4861`).
+- `M3` is built from the **first** M2 row only (`4831`, `m2_primer[1, 1:3]`). That is sound while all
+  M2 rows share one 3'-arm — confined sites, where the arm starts at 204 wherever the PAM sits — and
+  wrong once the arm is anchored at each site's own cut, as it is for extended-space sites. See
+  BUGFIX-LOG D25.
 
 ## Data files
 
@@ -178,6 +189,7 @@ from disk on every Ensembl event (247, 278-280, 366-368):
 4. Download filenames computed eagerly, not as functions (4843, 4855) — captured at observer-run time.
 5. `output$offtarget` / `output$report` referenced in UI, never assigned; `output$forwardoligo`, `output$drlink`, `output$fdrlink`, `output$nopam`, `output$targetsequence` assigned, never shown.
 6. "Local" mode pins EnsDb `AH69187` (~Ensembl 94) while the REST path is live — same ID, different sequence, no indication on screen.
+7. Seamless + extended search space is hidden but reachable, and then reports one M3 for sites that each need their own (3919-3921, 4517, 4847, 4831) — see D25.
 
 ## Attribution engine (app.R:1483-2051) — extraction results
 
