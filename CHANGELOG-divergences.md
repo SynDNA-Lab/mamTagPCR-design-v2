@@ -20,7 +20,7 @@ Legacy line numbers refer to `app.R` unless noted; details in `SPEC-legacy.md`.
 | 3 | `mod_outtable_seamless(data)` ignores its argument (4811) | reads `rvoc$data` from closure | pure function of the design | fixed |
 | 4 | Download filenames evaluated eagerly (4843, 4855) | captured at observer-run time | computed at request time | fixed |
 | 5 | Dangling outputs: `offtarget`, `report` referenced, never assigned; `forwardoligo`, `drlink`, `fdrlink`, `nopam`, `targetsequence` assigned, never shown | dead | dropped | fixed |
-| 6 | "Local" mode pinned to EnsDb `AH69187` (~Ensembl 94) while REST is live | same ID, different sequence, nothing on screen says so | bundled flank table is versioned; result states source + Ensembl release | planned |
+| 6 | "Local" mode pinned to EnsDb `AH69187` (~Ensembl 94) while REST is live | same ID, different sequence, nothing on screen says so | bundled flank table is versioned; result states source + Ensembl release | **fixed** |
 | 7 | Line 1853 `TTTV→enAsCas12a` lacks the `cpf == "As_TTTV"` guard | guard added: Lb-slot hits keep their Lb name and Lb direct repeat; duplicate `enAsCas12a` rows disappear | **fixed** |
 | 8 | Line 1976 `TATV→enAsCas12a` lacks the `cpf == "As_TATV"` guard | guard added | **fixed** (not in golden matrix; unit-tested) |
 | 9 | Line 1498 unreachable; line 1573 (`TCCV`) has no checkbox test | 1498 removed (dead over all 9,392 reachable inputs); 1573 kept (correct where it fires) | **fixed** / **kept** |

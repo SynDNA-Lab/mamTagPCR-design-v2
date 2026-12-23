@@ -32,20 +32,20 @@ implementation (the legacy app's worst defect was building each oligo twice, in 
   recorded legacy output and are never regenerated. Open items (#1 `direct*` arm start,
   #12 `MCCC`) keep one documented behaviour until the lab decides.
 - **Google Analytics: optional, OFF by default.** One setting,
-  `PCRTAG_GA_MEASUREMENT_ID`, unset in the shipped config. Unset ⇒ no `gtag.js`
-  tag, no third-party request, no cookie. The GA4 snippet to preserve is
-  `../mammalian_PCR_tagging_oligo_design_tool/google-analytics.html`; the custom
-  event hooks to port (currently dead code) are in `google-analytics.js`.
+  `ga_measurement_id` in `static/config.json`, `null` as shipped. Unset ⇒ no `gtag.js`
+  tag, no third-party request, no cookie. The event hooks are `data-track` attributes in the
+  page, inert while it is unset. Do not enable it without a consent mechanism (README "Privacy statement").
 - **Disqus is dropped** (already disabled in the legacy app; points at the dead
-  `genetagging.com`; third-party ad-tech tracking). Replace with the Impressum
-  contact address + a "Report an issue" link to the GitHub repo.
+  `genetagging.com`; third-party ad-tech tracking). Replaced by the
+  contact address in the page. The planned "Report an issue" link to the GitHub repo is **not
+  built**: no repository URL is known yet (see Next steps).
 - **Offline fallback replaces the "Local" mode.** No Bioconductor, no AnnotationHub.
   `pipeline/build_flanks.py` precomputes the 403-nt window around every annotated
   stop codon per species from the Ensembl FTP GTF + genome FASTA, stored 2-bit
   packed (codec in `static/core/sequence.js`). Species: **human, mouse, rat,
   zebrafish, fly**, listed in `pipeline/species.toml` (one block each). Measured, Ensembl
-  116: 547,065 transcripts (all isoforms), **56.5 MB** (human 27.3, mouse 17.8, rat 5.4,
-  zebrafish 4.1, fly 3.3), loads in 0.3 s / ~220 MB RSS, lookup 33 µs. Failover is
+  116: 547,065 transcripts (all isoforms), 68 MB, read with two range requests per lookup
+  (see "Offline tables" below). Failover is
   **automatic**; the result states which source answered and which Ensembl release.
   Windows were checked against live REST: 75/75 random transcripts identical (15 per species).
 - **Out of scope** for this rebuild (both from the new manuscript, add later):
@@ -63,7 +63,8 @@ implementation (the legacy app's worst defect was building each oligo twice, in 
 
 ## State of the static-build branch
 
-All committed on `static-build`; `make test` = 310 passed, 14 skipped by design.
+All committed on `static-build`; `make test` = 357 passed, 14 skipped by design
+(2026-12-22; the skips are the seamless export, which has no extended layout).
 
 **The port.** `static/core/*.js` is a line-for-line port of the Python core (~990 lines). It was
 validated before the Python was deleted: 400 random requests (random targets with planted PAMs, random
@@ -124,13 +125,18 @@ clipped them, and its window excluded the 5' arm (`annotate.view` now includes b
 across the 5-nt overhang and line up again outside it; an earlier version put the gaps at the other strand's
 cut, which looked wrong against the arrows. The homology arms are shaded behind the nucleotides on both
 strands (grid items overlapping in one row, so PAM/target colours are untouched) and drawn as labelled bars.
-The selected-oligo box is titled "Oligo-dependent search space targeting: <oligo name>". Its two bar rows carry the
+The selected-oligo box is titled "Oligo-dependent search space targeting – Selected oligo: <oligo name>". Its two bar rows carry the
 arm labels ("5'HA 90 nt", "3'HA 55 nt (M3)") in the same fixed right-hand column as "- direct strand" /
 "- reverse strand": one width in every row, opaque, never wrapping, always in view, so nothing slides over a label
 (an earlier version labelled the bars with per-bar sticky labels, which behaved differently for the long 5' arm
 and the short 3' arm). All three strand displays (STEP 1, the extended search space, the selected oligo) carry 5'/3' marks at the
 left and "- direct strand" / "- reverse strand" labels at the right; both stay in view (sticky) when the box
-is scrolled.
+is scrolled. The stop codon is bold and red on both strands of the selected-oligo diagram, also where it overlaps
+PAM or target.
+
+**Invalid extended search size.** The size must be a whole number from 1 to 100. Otherwise the computation is
+aborted with a message below the field, while the field and the last valid results stay up (dimmed, downloads
+disabled). The field lives inside `#results`, so hiding the results would also hide the field to be corrected.
 
 ## Next steps
 
@@ -138,11 +144,16 @@ is scrolled.
 2. **Decide between `master` (FastAPI) and `static-build`.** The static branch is simpler to host and
    cannot go down with an app server; the cost is that the visitor's browser talks to Ensembl and the
    HTTP API is gone. Both pass the same oracle gate.
-3. Before go-live: update the About tab (the update log ends in 2022), check template links and downloads,
-   decide GA. The privacy statement (Impressum & Privacy tab, EN/DE) is DONE as a draft: it must be reviewed by the
-   university DPO and the 8 `<mark class="todo">` placeholders filled (`make check-release` fails until then).
-   Logging/retention/usage stats: README "Logging and usage statistics (nginx)"; `tests/test_privacy_statement.py`
-   keeps statement and config in sync.
+3. Before go-live:
+   - Privacy statement (Impressum & Privacy tab, EN/DE): a draft. The university DPO must review it and the 8
+     `<mark class="todo">` placeholders must be filled (`make check-release` fails until then);
+     `tests/test_privacy_statement.py` asserts the count of 8, so change that test at the same time.
+   - Git: no remote is configured in this clone. Push to the final repository, let CI run, add the
+     "Report an issue" link.
+   - Check the external links (template list, About) from a normal network; the build sandbox gets 403s.
+   - Deploy with `flanks/` or without, install the nginx and logrotate configuration (README "Logging and usage
+     statistics (nginx)"), set the real `server_name` and HTTPS (the shipped config is port 80 with an example host), then run `make check-deploy URL=...` against the real host.
+   - Analytics stay off unless a consent mechanism is added. The About tab is done (v2 entry, 02.12.2026).
 4. Seamless + extended search space is deliberately not offered (legacy excludes it; M3 would differ per
    site) — needs a lab decision before anyone implements it.
 5. Out of scope, later: `pMaCTag-2A-*` cassettes and the 5'-biotin toggle.
