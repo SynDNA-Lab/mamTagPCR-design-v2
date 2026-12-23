@@ -23,7 +23,7 @@ ids below. No row appears or disappears — only the content of existing rows ch
 | D11 | fixed | 4 | 2 |
 | D16 | fixed | 2 | 2 |
 | D17 | fixed | 25 | 13 |
-| D12 | **open — lab check pending** (no code change) | — | — |
+| D12 | kept (lab decision, 2026-12-23; no code change) | — | — |
 
 Status legend: *fixed* = legacy behaviour removed; *open* = decision outstanding, the code has one
 documented behaviour and no switch; *kept* = legacy behaviour is right and now explicit;
@@ -141,6 +141,26 @@ documented behaviour and no switch; *kept* = legacy behaviour is right and now e
 
 ---
 
+## Decided by the lab
+
+### D12 — which enzyme and direct repeat for `MCCC` (`app.R:1916`)
+- **Decision:** `MCCC` is an **AsCas12a** PAM. 2026-12-23. No code change: the behaviour the rewrite
+  already had is now the decided one, and `MCCC` has no relation to LbCas12a anywhere in the tool.
+- **Finding (what was unclear):** `appelements.R:3-20` listed `MCCC` in the **LbCas12a** row of the PAM
+  table, with the Lb repeat, while `app.R:1916` assigns the **As** repeat and searches the `As_MCCC` slot
+  only when `AsCas12a (TYCV)` is ticked. Table and code disagreed about which enzyme recognises `MCCC`,
+  not just about the repeat. `endonucleases$PAM` is dropped at 1409 and never influenced the choice, so the
+  code path — As — is what the legacy app actually did; the table row was the error.
+- **In the rewrite:** the `As_MCCC` slot has the single candidate `AsCpf1_TYCV` → `MCCC` with the As direct
+  repeat (`data/attribution_rules.json`, `data/cas12a_variants.json`: `AsCpf1_TYCV` lists `MCCC` under
+  `also`). No Lb variant offers `MCCC`. The unconventional-PAM ranking (+3, `core/crrna.js`) is a separate
+  rule and is unchanged.
+- **Output effect:** none. The golden fixtures already agree, so no divergence row is attributed to D12.
+- **Note:** `SPEC-legacy.md` still records the legacy table row as it was written, as a reverse-engineered
+  fact about the old app, with a pointer to this decision.
+
+---
+
 ## Open — awaiting the lab
 
 ### D1 — `direct*` 3'-homology-arm start (`app.R:2185`, `3677`, `3701`)
@@ -155,13 +175,6 @@ documented behaviour and no switch; *kept* = legacy behaviour is right and now e
   phosphorothioates; includes the extended-only case `rand2`.
 - **To decide:** which arm start is right for a `direct*` site. If +203 were intended, the fix is the
   other direction and the figure and phosphorothioate path were wrong.
-
-### D12 — which enzyme and direct repeat for `MCCC` (`app.R:1916`)
-- **Status:** open, no code change.
-- **Finding:** `appelements.R:3-20` lists `MCCC` as an **LbCas12a** PAM with the Lb repeat; the code assigns
-  the **As** repeat, and the `As_MCCC` slot is searched only when `AsCas12a (TYCV)` is ticked. Table and
-  code disagree about which enzyme recognises `MCCC`, not just the repeat.
-- **Currently:** As repeat (as legacy). Documented, ranked as an unconventional PAM (+3).
 
 ---
 

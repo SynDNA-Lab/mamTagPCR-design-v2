@@ -26,7 +26,7 @@ Legacy line numbers refer to `app.R` unless noted; details in `SPEC-legacy.md`.
 | 9 | Line 1498 unreachable; line 1573 (`TCCV`) has no checkbox test | 1498 removed (dead over all 9,392 reachable inputs); 1573 kept (correct where it fires) | **fixed** / **kept** |
 | 10 | Custom PAM length not validated (1041): 5-nt PAM aborts the result; 3-nt PAM "fits" inside `MCCC`/`RATR` and collects the +3 penalty | PAMs are compared whole; custom PAM validated as IUPAC | **fixed** |
 | 11 | `Other` always gets the AsCas12a direct repeat; the user's own (`rvdr$data`) is never read (2045-2048) | the entered repeat is used; validated `ACGU`, > 10 nt | **fixed** |
-| 12 | Line 1916: `MCCC` gets the AsCas12a DR although `appelements.R:3-20` lists it as an LbCas12a PAM | unchanged (As DR) | **open** — lab check pending |
+| 12 | Line 1916: `MCCC` gets the AsCas12a DR although `appelements.R:3-20` lists it as an LbCas12a PAM | unchanged (As DR): `MCCC` is an AsCas12a PAM (lab decision, 2026-12-23); the legacy table row was the error | **kept** |
 | 13 | `fixed = F > 0` typo (2038); `paste(rvname$data, sep="_")` no-op (2042) | accidentally correct | cleaned | fixed |
 | 14 | `tycv` slot has no final `else` (1124-1146) | fresh process: `object 'tycv' not found`, no table, no message. Long-running process: **stale hits from the previous compute of any session** | empty slot yields no hits | fixed — e.g. `enAsCas12a` alone now works |
 | 15 | Results stored via `<<-` globals (`sortedallpam`, `csvoutputr`, `revreport`) | shared across concurrent sessions | request-scoped | fixed |
@@ -43,4 +43,3 @@ Legacy line numbers refer to `app.R` unless noted; details in `SPEC-legacy.md`.
 ## Awaiting the lab
 
 1. **#1** — which `direct*` arm start is right (+200 in use).
-2. **#12** — which enzyme and direct repeat `MCCC` belongs to.

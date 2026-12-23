@@ -29,8 +29,9 @@ implementation (the legacy app's worst defect was building each oligo twice, in 
   mode that does** (lab decision, 2026-11-30). Every fix is protocolled in
   `BUGFIX-LOG.md` (evidence, blast radius, tests) for the bug-fix report written after
   the rebuild; `CHANGELOG-divergences.md` is the index. The golden fixtures are the
-  recorded legacy output and are never regenerated. Open items (#1 `direct*` arm start,
-  #12 `MCCC`) keep one documented behaviour until the lab decides.
+  recorded legacy output and are never regenerated. The open item (#1 `direct*` arm start)
+  keeps one documented behaviour until the lab decides. #12 `MCCC` is decided: an **AsCas12a** PAM
+  (2026-12-23), which is what the code already did.
 - **Google Analytics: optional, OFF by default.** One setting,
   `ga_measurement_id` in `static/config.json`, `null` as shipped. Unset ⇒ no `gtag.js`
   tag, no third-party request, no cookie. The event hooks are `data-track` attributes in the
@@ -140,7 +141,8 @@ disabled). The field lives inside `#results`, so hiding the results would also h
 
 ## Next steps
 
-1. **Awaiting the lab** — #1 `direct*` arm start (+200 in use) and #12 `MCCC`; evidence in `BUGFIX-LOG.md`.
+1. **Awaiting the lab** — #1 `direct*` arm start (+200 in use); evidence in `BUGFIX-LOG.md`. (#12 `MCCC`
+   is decided: AsCas12a, 2026-12-23.)
 2. **Decide between `master` (FastAPI) and `static-build`.** The static branch is simpler to host and
    cannot go down with an app server; the cost is that the visitor's browser talks to Ensembl and the
    HTTP API is gone. Both pass the same oracle gate.

@@ -121,6 +121,9 @@ Base table at `appelements.R:3` `endonucleases`:
 | Name | PAM | Direct repeat (RNA) |
 |---|---|---|
 | LbCas12a | TTTV, TYCV, MCCC | `UAAUUUCUACUAAGUGUAGAU` |
+
+The table above is quoted as written in `appelements.R:3`. Its `MCCC` entry is wrong: `MCCC` is an
+**AsCas12a** PAM (lab decision, 2026-12-23; BUGFIX-LOG D12), which is also what `app.R:1916` does.
 | AsCas12a | TATV, RATR | `UAAUUUCUACUCUUGUAGAU` |
 
 ## Oligo assembly
@@ -216,6 +219,8 @@ display code revcomps it back).
     direct repeat `rvdr$data` is validated but **never read anywhere**.
 12. Line 1916 gives `MCCC` the AsCas12a DR although `appelements.R:6,9` lists MCCC as an
     LbCas12a PAM; `endonucleases$PAM` is dropped at 1409 and never influences DR choice.
+    **Resolved** (2026-12-23): `MCCC` is an AsCas12a PAM, so line 1916 is right and the
+    `appelements.R` row is the error. See BUGFIX-LOG D12.
 13. Line 2038: `fixed = F > 0` (typo, accidentally correct); line 2042
     `paste(rvname$data, sep="_")` is a no-op.
 
