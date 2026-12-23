@@ -44,9 +44,9 @@ def _records(body, **extra):
 def test_d1_direct_star_arm_start_is_consistent(target):
     """Legacy direct* used +203 without phosphorothioates but +200 with them.
 
-    One behaviour (+200) is used everywhere: the corrected no-PS oligo equals the
-    oracle's own phosphorothioate oligo with the stars removed, and differs from the
-    legacy no-PS oligo only in direct* sequences. Awaiting a lab check (BUGFIX-LOG D1).
+    One behaviour (+200) is used everywhere (lab decision, 2026-12-23): the corrected
+    no-PS oligo equals the oracle's own phosphorothioate oligo with the stars removed, and
+    differs from the legacy no-PS oligo only in direct* sequences (BUGFIX-LOG D1).
     """
     import csv
     nops = f"{target}__all__3ha55_5ha90__nops__ext50"

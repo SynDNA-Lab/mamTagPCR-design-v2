@@ -25,8 +25,23 @@ export function m1(target, fiveHa, nPs = 0) {
   return insertPs(target.slice(200 - fiveHa, 200), nPs) + M1_PRIMER;
 }
 
-/** First base (1-based) of the 3'-homology arm: 204 for confined hits, right after the
- *  protospacer for extended ones (direct* +200 everywhere, D1). */
+/** First base (1-based) of the 3'-homology arm.
+ *
+ *  Window coordinates: the target is 403 nt — 1-200 upstream, 201-203 STOP, 204-403 downstream.
+ *  m1() ends the 5' arm at 200 and the 3' arm starts at 204 at the earliest, so the STOP codon is
+ *  in neither arm: the cassette replaces it.
+ *
+ *  - confined (DC, RC): 204, anchored on the STOP codon, wherever the PAM sits.
+ *  - direct* (DE): the hit is reported in the window that starts at 201 (`lookforpam` `de` searches
+ *    target[201:(203+ext)], appfunctions.R:38), so its absolute position is start + 200, and the arm
+ *    begins immediately after the protospacer — it abuts the cut site.
+ *  - reverse*: anchored on the PAM (app.R:2214).
+ *
+ *  D1: the legacy app used +200 at app.R:2187 (HTML) and 3689 (CSV with phosphorothioates) but +203
+ *  at 3705 (CSV without), which shifted that one output 3 nt downstream and left a gap between the
+ *  protospacer and the arm. +200 everywhere (lab decision, 2026-12-23): 203 is the end-of-STOP
+ *  anchor the reverse* branch needs, not the window offset, and nothing is skipped here — the arm is
+ *  already past the STOP codon. */
 export function threeArmStart(h, ext, spacerLen) {
   if (h.window === DC || h.window === RC) return 200 + 4;
   if (h.window === DE) return h.start + h.width + 200 + spacerLen;

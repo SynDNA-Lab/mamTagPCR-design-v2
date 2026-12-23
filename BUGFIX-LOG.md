@@ -17,7 +17,7 @@ ids below. No row appears or disappears — only the content of existing rows ch
 
 | id | status | rows explained | cases |
 |---|---|---|---|
-| D1 | **open — lab check pending** (one behaviour in use) | 57 | 5 |
+| D1 | fixed (lab decision, 2026-12-23) | 57 | 5 |
 | D7 | fixed | 22 | 12 |
 | D8 | fixed (not in golden matrix; unit-tested) | 0 | 0 |
 | D11 | fixed | 4 | 2 |
@@ -143,6 +143,29 @@ documented behaviour and no switch; *kept* = legacy behaviour is right and now e
 
 ## Decided by the lab
 
+### D1 — `direct*` 3'-homology-arm start (`app.R:2185`, `3677`, `3701`)
+- **Decision:** the arm starts **+200**, immediately after the protospacer, in every output.
+  2026-12-23. No code change: this is what the rewrite already did.
+- **Legacy behaviour:** the HTML figure (`2187`) and the CSV with phosphorothioates (`3689`) start the
+  arm at +200; the CSV **without** phosphorothioates (`3705`) starts it at +203, 3 nt later and the same
+  length, so the same site produced two different M2 oligos depending on the phosphorothioate checkbox.
+- **Why +200 is the right one:** `lookforpam`'s `de` search (`appfunctions.R:38`) runs over
+  `target[201:(203+ext)]`, so a `direct*` hit's absolute position is `start + 200` — the same constant
+  the crRNA is built with (`app.R:1434`). With +200 the arm abuts the protospacer; with +203 a 3-nt gap
+  opens between the cut site and the arm. The `203` is the end-of-STOP anchor that the `reverse*` branch
+  legitimately uses (`2214`): the two conventions were mixed in that one `else`. The STOP codon is not
+  being skipped — in every branch the 3' arm already starts at 204 or later (the 5' arm ends at 200), so
+  the STOP codon lies in neither arm.
+- **Evidence:** the corrected no-PS oligo equals the legacy app's own phosphorothioate oligo with `*`
+  removed (`test_d1_direct_star_arm_start_is_consistent`); the `reverse*` geometry agrees with +200.
+- **Blast radius:** 57 rows in 5 golden cases, all `direct*` (extended-space) rows without
+  phosphorothioates; includes the extended-only case `rand2`. The golden fixtures keep the legacy
+  output, so these rows stay registered divergences.
+- **Tests:** `test_d1_direct_star_arm_start_is_consistent`, registry id `D1`.
+- **Report sentence:** *Without phosphorothioates, extended-space oligos on the direct strand carried a
+  homology arm shifted 3 nt away from the cut site, so the same target gave two different oligos
+  depending on an unrelated checkbox; the arm now starts at the cut site in every output.*
+
 ### D12 — which enzyme and direct repeat for `MCCC` (`app.R:1916`)
 - **Decision:** `MCCC` is an **AsCas12a** PAM. 2026-12-23. No code change: the behaviour the rewrite
   already had is now the decided one, and `MCCC` has no relation to LbCas12a anywhere in the tool.
@@ -158,23 +181,6 @@ documented behaviour and no switch; *kept* = legacy behaviour is right and now e
 - **Output effect:** none. The golden fixtures already agree, so no divergence row is attributed to D12.
 - **Note:** `SPEC-legacy.md` still records the legacy table row as it was written, as a reverse-engineered
   fact about the old app, with a pointer to this decision.
-
----
-
-## Open — awaiting the lab
-
-### D1 — `direct*` 3'-homology-arm start (`app.R:2185`, `3677`, `3701`)
-- **Status:** open. The code uses one behaviour (arm starts immediately after the protospacer, +200) for
-  every output; this is a lab check, not a switch.
-- **Legacy behaviour:** the HTML figure and the CSV with phosphorothioates start the arm at +200; the CSV
-  **without** phosphorothioates starts it at +203, i.e. 3 nt later. So the same site produced two
-  different M2 oligos depending on the phosphorothioate checkbox.
-- **Evidence:** the corrected no-PS oligo equals the legacy app's own phosphorothioate oligo with `*`
-  removed (`test_d1_direct_star_arm_start_is_consistent`); the `reverse*` geometry agrees with +200.
-- **Blast radius:** 57 rows in 5 golden cases, all `direct*` (extended-space) rows without
-  phosphorothioates; includes the extended-only case `rand2`.
-- **To decide:** which arm start is right for a `direct*` site. If +203 were intended, the fix is the
-  other direction and the figure and phosphorothioate path were wrong.
 
 ---
 

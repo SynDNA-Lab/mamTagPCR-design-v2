@@ -15,7 +15,7 @@ Legacy line numbers refer to `app.R` unless noted; details in `SPEC-legacy.md`.
 
 | # | Defect | Legacy | New | Status |
 |---|---|---|---|---|
-| 1 | `direct*` M2 3'-arm offset inconsistent: +200 (HTML 2185; CSV with phosphorothioates 3677) vs +203 (CSV without, 3701) | one behaviour, +200, for every output | **open** — lab check pending (57 golden rows); see BUGFIX-LOG D1 |
+| 1 | `direct*` M2 3'-arm offset inconsistent: +200 (HTML 2185; CSV with phosphorothioates 3677) vs +203 (CSV without, 3701) | one behaviour, +200 (arm abuts the protospacer), for every output; lab decision 2026-12-23 | **fixed** (57 golden rows); see BUGFIX-LOG D1 |
 | 2 | `csvoutput <- csvoutput[-c(n+1..n+3),]` inside the per-row loop (3765) | re-executed every iteration | removed (no-op by construction) | fixed |
 | 3 | `mod_outtable_seamless(data)` ignores its argument (4811) | reads `rvoc$data` from closure | pure function of the design | fixed |
 | 4 | Download filenames evaluated eagerly (4843, 4855) | captured at observer-run time | computed at request time | fixed |
@@ -39,7 +39,3 @@ Legacy line numbers refer to `app.R` unless noted; details in `SPEC-legacy.md`.
 | 23 | Nothing checks that positions 201-203 are a STOP codon (725-731 check length and alphabet only) | the API returns a non-blocking warning | **fixed** |
 | 24 | Template list PDF: page-2 header shifted one column left; "S-Tag" vs "S-tag"; no source in the repository | regenerated from `templates.json` (`make template-list`), guarded by `tests/test_template_list.py` | **fixed** |
 | 18 | Reproduction environment | legacy deployed on R 4.4.2 / Bioc 3.20 | oracle image uses Ubuntu apt R 4.3.3 / Biostrings 2.70 (CRAN is firewalled in the build sandbox) | note |
-
-## Awaiting the lab
-
-1. **#1** — which `direct*` arm start is right (+200 in use).
