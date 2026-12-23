@@ -9,3 +9,4 @@ static/flanks/*
 !static/flanks/.gitkeep
 .DS_Store
 Screenshot*.png
+*.egg-info/

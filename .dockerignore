@@ -10,3 +10,4 @@ tests
 tools
 *.md
 !README.md
+**/.DS_Store
